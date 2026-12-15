@@ -19,17 +19,18 @@ alter table public.audit_anchors          enable row level security;
 do $$
 declare
   t text;
-begin
-  foreach t in array [
+  tables text[] := array[
     'roles', 'permissions', 'role_permissions', 'staff_profiles',
     'staff_role_assignments', 'access_grants', 'sod_rules', 'staff_invitations',
     'login_events', 'policy_versions', 'system_settings', 'audit_logs', 'audit_anchors'
-  ]
+  ];
+begin
+  foreach t in array tables
   loop
     execute format(
       'create policy aal2_required on public.%I as restrictive for all to authenticated '
-      'using ((select auth.jwt() ->> ''aal'') = ''aal2'') '
-      'with check ((select auth.jwt() ->> ''aal'') = ''aal2'')',
+      || 'using ((select auth.jwt() ->> ''aal'') = ''aal2'') '
+      || 'with check ((select auth.jwt() ->> ''aal'') = ''aal2'')',
       t
     );
   end loop;
