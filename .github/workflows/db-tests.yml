@@ -1,0 +1,56 @@
+name: db-tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  migrations-and-seed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      - name: Fetch azib-contracts at the pinned tag
+        run: git clone --depth 1 --branch v0.1.0 https://github.com/alhjry0o/azib-contracts.git .contracts
+
+      - name: Build contracts (prepare runs the build)
+        working-directory: .contracts
+        run: npm ci
+
+      - name: Generate enums + catalog seed
+        run: node scripts/generate-seed.mjs .contracts
+
+      - name: Start the local stack
+        run: supabase start
+
+      - name: Seed guard is fail-closed without an environment row
+        run: |
+          set +e
+          out=$(supabase db reset --sql-paths seed.sql 2>&1)
+          code=$?
+          set -e
+          echo "$out"
+          if [ "$code" -eq 0 ]; then
+            echo "seed.sql must REFUSE without ci/environment.sql" >&2
+            exit 1
+          fi
+          echo "$out" | grep -q "seed refused" || {
+            echo "db reset failed for an UNRELATED reason - not the seed guard" >&2
+            exit 1
+          }
+          echo "fail-closed guard verified"
+
+      - name: Apply migrations and seed with the explicit bootstrap
+        run: supabase db reset --sql-paths ci/environment.sql --sql-paths seed.sql
