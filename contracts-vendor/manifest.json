@@ -1,0 +1,29 @@
+{
+  "name": "azib-contracts",
+  "version": "0.1.0",
+  "tag": "v0.1.0",
+  "commit": "72ba151e8c96fe8d87c5b757af6ebe2870ef2e54",
+  "source": "git+https://github.com/alhjry0o/azib-contracts.git#v0.1.0",
+  "files": {
+    "dto/reason-required.d.ts": "0de34d2d85d63a65b76834764012d7c07beb7d519f71f90afb0bae9d209a2115",
+    "dto/reason-required.js": "4ecf2c5983f67778d25a0184e1a53c8b2499e6989df8c3d878a66e807b73233d",
+    "permissions/catalog.d.ts": "31a5aceb687403f464a840abd4446ebd7906fe7d752328def2ea40eb25aa51b6",
+    "permissions/catalog.js": "7e9eb5ec8ee221a5c8438c1032cb7c50f52563a38a72ca4c0e2acc68edacfadd",
+    "permissions/index.d.ts": "d5a37a06b1bd829dcc5b7d7c30ed93ff02088523f19d18fb7af61b6d82dd678c",
+    "permissions/index.js": "fabd6c7f1b52ee638414b3a81cb60b2fd0903b976fcba3fd42212d082f8b3123",
+    "permissions/roles.d.ts": "f6308f786dbb90de74fbfa3daa994cf365c15a3befa3cf1128e61bea6e7e228d",
+    "permissions/roles.js": "2caad410cb44d80741f4ef0625dc472903afc8ccd3c62bea662e764cace8443e",
+    "schemas/admin/audit-event.d.ts": "cd088481334defc328738ebbbad9916a33f8411a03fcb68e89a85e030ac217e8",
+    "schemas/admin/audit-event.js": "01842091e82bbdc3ba045003a106f7133af1c253af09fb32f836fc9510f64644",
+    "schemas/admin/settings-policy.d.ts": "c6d149c8a36a8a151bc2e0f7bf077d52015f09d954a9ce5b5c2ae6758f237512",
+    "schemas/admin/settings-policy.js": "ae07ae149d30bd81b17bce2b543001ca1d42bfd4810165cb1cf410ad63b62eb8",
+    "schemas/common.d.ts": "ceaf70e18aaa20844f568d5cc1ef66df6ac1cb22cf9c17475c5940c0128b114d",
+    "schemas/common.js": "e4350f1993e22f1a6a5e0a2d50dc528c202b52cb5f567850ec5ced4e7c707e4d",
+    "sod/evaluate.d.ts": "f6eefc6eb7263fb2526cbe87a67423d1027ca83d6f1c8d4725df1ab7b0a0c2f8",
+    "sod/evaluate.js": "6840b8cfbd6a0cbf7253a4320491a7f5fe8fa2582ef918471e03540999cf7b67",
+    "sod/index.d.ts": "f5128b336c1f2ec630d9a98bed3a23feaad00ddd44f5efaeb8e17cba00c07e2a",
+    "sod/index.js": "af5ac680bb118acd029189761173379a87f50de4bc03f0a511a4b6bc585a5b50",
+    "sod/rules.d.ts": "3d061fd25ce3950e43bdd193af4870ca1467385bf4cb6bb86d9d659e24300bb2",
+    "sod/rules.js": "75b55b3f559233289ef1fe2ea303286aaab931791da7e90ea1153a2e7237b86e"
+  }
+}
