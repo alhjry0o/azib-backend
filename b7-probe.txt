@@ -1,0 +1,603 @@
+=== VERSIONS ===
+supabase-js 2.120.1
+auth-js 2.120.1
+=== inviteUserByEmail ===
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-69-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-70-     * @category Auth
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-71-     * @subcategory Auth Admin
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-72-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-73-     * @remarks
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-74-     * - Sends an invite link to the user's email address.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts:75:     * - The `inviteUserByEmail()` method is typically used by administrators to invite users to join the application.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts:76:     * - Note that PKCE is not supported when using `inviteUserByEmail`. This is because the browser initiating the invite is often different from the browser accepting the invite which makes it difficult to provide the security guarantees required of the PKCE flow.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-77-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-78-     * @example Invite a user
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-79-     * ```js
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts:80:     * const { data, error } = await supabase.auth.admin.inviteUserByEmail('email@example.com')
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-81-     * ```
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-82-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-83-     * @exampleResponse Invite a user
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-84-     * ```json
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-85-     * {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-86-     *   "data": {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-87-     *     "user": {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-88-     *       "id": "11111111-1111-1111-1111-111111111111",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-89-     *       "aud": "authenticated",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-90-     *       "role": "authenticated",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-91-     *       "email": "example@email.com",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-92-     *       "invited_at": "2024-01-01T00:00:00Z",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-93-     *       "phone": "",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-94-     *       "confirmation_sent_at": "2024-01-01T00:00:00Z",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-95-     *       "app_metadata": {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-96-     *         "provider": "email",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-97-     *         "providers": [
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-98-     *           "email"
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-99-     *         ]
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-100-     *       },
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-101-     *       "user_metadata": {},
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-102-     *       "identities": [
+--
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-123-     *     }
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-124-     *   },
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-125-     *   "error": null
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-126-     * }
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-127-     * ```
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-128-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts:129:    inviteUserByEmail(email: string, options?: {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-130-        /** A custom data object to store additional metadata about the user. This maps to the `auth.users.user_metadata` column. */
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-131-        data?: object;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-132-        /** The URL which will be appended to the email link sent to the user's email address. Once clicked the user will end up on this URL. */
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-133-        redirectTo?: string;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-134-    }): Promise<UserResponse>;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-135-    /**
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-136-     * Generates email links and OTPs to be sent via a custom email provider.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-137-     * @param params The parameters for generating the link, including the link `type`, the user's `email`, and type-specific options such as `password`, `data`, and `redirectTo`.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-138-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-139-     * @category Auth
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-140-     * @subcategory Auth Admin
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-141-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-142-     * @remarks
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-143-     * - The following types can be passed into `generateLink()`: `signup`, `magiclink`, `invite`, `recovery`, `email_change_current`, `email_change_new`, `phone_change`.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-144-     * - `generateLink()` only generates the email link for `email_change_email` if the **Secure email change** is enabled in your project's [email auth provider settings](/dashboard/project/_/auth/providers).
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-145-     * - `generateLink()` handles the creation of the user for `signup`, `invite` and `magiclink`.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-146-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-147-     * @example Generate a signup link
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-148-     * ```js
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-149-     * const { data, error } = await supabase.auth.admin.generateLink({
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-150-     *   type: 'signup',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-151-     *   email: 'email@example.com',
+--
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-253-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-254-     * @category Auth
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-255-     * @subcategory Auth Admin
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-256-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-257-     * @remarks
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-258-     * - To confirm the user's email address or phone number, set `email_confirm` or `phone_confirm` to true. Both arguments default to false.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts:259:     * - `createUser()` will not send a confirmation email to the user. You can use [`inviteUserByEmail()`](/docs/reference/javascript/auth-admin-inviteuserbyemail) if you want to send them an email invite instead.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-260-     * - If you are sure that the created user's email or phone number is legitimate and verified, you can set the `email_confirm` or `phone_confirm` param to `true`.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-261-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-262-     * @example With custom user metadata
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-263-     * ```js
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-264-     * const { data, error } = await supabase.auth.admin.createUser({
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-265-     *   email: 'user@email.com',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-266-     *   password: 'password',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-267-     *   user_metadata: { name: 'Yoda' }
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-268-     * })
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-269-     * ```
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-270-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-271-     * @exampleResponse With custom user metadata
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-272-     * ```json
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-273-     * {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-274-     *   data: {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-275-     *     user: {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-276-     *       id: '1',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-277-     *       aud: 'authenticated',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-278-     *       role: 'authenticated',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-279-     *       email: 'example@email.com',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-280-     *       email_confirmed_at: '2024-01-01T00:00:00Z',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-281-     *       phone: '',
+--
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-69-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-70-     * @category Auth
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-71-     * @subcategory Auth Admin
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-72-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-73-     * @remarks
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-74-     * - Sends an invite link to the user's email address.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts:75:     * - The `inviteUserByEmail()` method is typically used by administrators to invite users to join the application.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts:76:     * - Note that PKCE is not supported when using `inviteUserByEmail`. This is because the browser initiating the invite is often different from the browser accepting the invite which makes it difficult to provide the security guarantees required of the PKCE flow.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-77-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-78-     * @example Invite a user
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-79-     * ```js
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts:80:     * const { data, error } = await supabase.auth.admin.inviteUserByEmail('email@example.com')
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-81-     * ```
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-82-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-83-     * @exampleResponse Invite a user
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-84-     * ```json
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-85-     * {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-86-     *   "data": {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-87-     *     "user": {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-88-     *       "id": "11111111-1111-1111-1111-111111111111",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-89-     *       "aud": "authenticated",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-90-     *       "role": "authenticated",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-91-     *       "email": "example@email.com",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-92-     *       "invited_at": "2024-01-01T00:00:00Z",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-93-     *       "phone": "",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-94-     *       "confirmation_sent_at": "2024-01-01T00:00:00Z",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-95-     *       "app_metadata": {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-96-     *         "provider": "email",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-97-     *         "providers": [
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-98-     *           "email"
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-99-     *         ]
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-100-     *       },
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-101-     *       "user_metadata": {},
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-102-     *       "identities": [
+--
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-123-     *     }
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-124-     *   },
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-125-     *   "error": null
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-126-     * }
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-127-     * ```
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-128-     */
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts:129:    inviteUserByEmail(email: string, options?: {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-130-        /** A custom data object to store additional metadata about the user. This maps to the `auth.users.user_metadata` column. */
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-131-        data?: object;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-132-        /** The URL which will be appended to the email link sent to the user's email address. Once clicked the user will end up on this URL. */
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-133-        redirectTo?: string;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-134-    }): Promise<UserResponse>;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-135-    /**
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-136-     * Generates email links and OTPs to be sent via a custom email provider.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-137-     * @param params The parameters for generating the link, including the link `type`, the user's `email`, and type-specific options such as `password`, `data`, and `redirectTo`.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-138-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-139-     * @category Auth
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-140-     * @subcategory Auth Admin
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-141-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-142-     * @remarks
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-143-     * - The following types can be passed into `generateLink()`: `signup`, `magiclink`, `invite`, `recovery`, `email_change_current`, `email_change_new`, `phone_change`.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-144-     * - `generateLink()` only generates the email link for `email_change_email` if the **Secure email change** is enabled in your project's [email auth provider settings](/dashboard/project/_/auth/providers).
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-145-     * - `generateLink()` handles the creation of the user for `signup`, `invite` and `magiclink`.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-146-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-147-     * @example Generate a signup link
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-148-     * ```js
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-149-     * const { data, error } = await supabase.auth.admin.generateLink({
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-150-     *   type: 'signup',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-151-     *   email: 'email@example.com',
+--
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-253-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-254-     * @category Auth
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-255-     * @subcategory Auth Admin
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-256-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-257-     * @remarks
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-258-     * - To confirm the user's email address or phone number, set `email_confirm` or `phone_confirm` to true. Both arguments default to false.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts:259:     * - `createUser()` will not send a confirmation email to the user. You can use [`inviteUserByEmail()`](/docs/reference/javascript/auth-admin-inviteuserbyemail) if you want to send them an email invite instead.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-260-     * - If you are sure that the created user's email or phone number is legitimate and verified, you can set the `email_confirm` or `phone_confirm` param to `true`.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-261-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-262-     * @example With custom user metadata
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-263-     * ```js
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-264-     * const { data, error } = await supabase.auth.admin.createUser({
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-265-     *   email: 'user@email.com',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-266-     *   password: 'password',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-267-     *   user_metadata: { name: 'Yoda' }
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-268-     * })
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-269-     * ```
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-270-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-271-     * @exampleResponse With custom user metadata
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-272-     * ```json
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-273-     * {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-274-     *   data: {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-275-     *     user: {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-276-     *       id: '1',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-277-     *       aud: 'authenticated',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-278-     *       role: 'authenticated',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-279-     *       email: 'example@email.com',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-280-     *       email_confirmed_at: '2024-01-01T00:00:00Z',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-281-     *       phone: '',
+=== generateLink + its types ===
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-1-import { Fetch } from './lib/fetch';
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts:2:import { AdminUserAttributes, GenerateLinkParams, GenerateLinkResponse, Pagination, User, UserResponse, GoTrueAdminMFAApi, PageParams, SignOutScope, GoTrueAdminOAuthApi, GoTrueAdminCustomProvidersApi, GoTrueAdminPasskeyApi, ExperimentalFeatureFlags } from './lib/types';
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-3-import { AuthError } from './lib/errors';
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-4-export default class GoTrueAdminApi {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-5-    /** Contains all MFA administration methods. */
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-6-    mfa: GoTrueAdminMFAApi;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-7-    /**
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-8-     * Contains all OAuth client administration methods.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-9-     * Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-10-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-11-    oauth: GoTrueAdminOAuthApi;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-12-    /** Contains all custom OIDC/OAuth provider administration methods. */
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-13-    customProviders: GoTrueAdminCustomProvidersApi;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-14-    /**
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-15-     * Contains all passkey administration methods.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-16-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-17-    passkey: GoTrueAdminPasskeyApi;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-18-    protected url: string;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-19-    protected headers: {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-20-        [key: string]: string;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-21-    };
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-22-    protected fetch: Fetch;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-23-    protected experimental: ExperimentalFeatureFlags;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-24-    /**
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-25-     * Creates an admin API client that can be used to manage users and OAuth clients.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-26-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-27-     * @example Using supabase-js (recommended)
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-28-     * ```ts
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-29-     * import { createClient } from '@supabase/supabase-js'
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-30-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-31-     * const supabase = createClient('https://xyzcompany.supabase.co', 'your-secret-key')
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-32-     * const { data, error } = await supabase.auth.admin.listUsers()
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-33-     * ```
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-34-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-35-     * @example Standalone import for bundle-sensitive environments
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-36-     * ```ts
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-37-     * import { GoTrueAdminApi } from '@supabase/auth-js'
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-38-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-39-     * const admin = new GoTrueAdminApi({
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-40-     *   url: 'https://xyzcompany.supabase.co/auth/v1',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-41-     *   headers: { Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}` },
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-42-     * })
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-43-     * ```
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-44-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-45-    constructor({ url, headers, fetch, experimental, }: {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-46-        url: string;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-47-        headers?: {
+--
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-245-     *   newEmail: 'new.email@example.com'
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-246-     * })
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-247-     * ```
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-248-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts:249:    generateLink(params: GenerateLinkParams): Promise<GenerateLinkResponse>;
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-250-    /**
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-251-     * Creates a new user.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-252-     * This function should only be called on a server. Never expose your `service_role` key in the browser.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-253-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-254-     * @category Auth
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-255-     * @subcategory Auth Admin
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-256-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-257-     * @remarks
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-258-     * - To confirm the user's email address or phone number, set `email_confirm` or `phone_confirm` to true. Both arguments default to false.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-259-     * - `createUser()` will not send a confirmation email to the user. You can use [`inviteUserByEmail()`](/docs/reference/javascript/auth-admin-inviteuserbyemail) if you want to send them an email invite instead.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-260-     * - If you are sure that the created user's email or phone number is legitimate and verified, you can set the `email_confirm` or `phone_confirm` param to `true`.
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-261-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-262-     * @example With custom user metadata
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-263-     * ```js
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-264-     * const { data, error } = await supabase.auth.admin.createUser({
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-265-     *   email: 'user@email.com',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-266-     *   password: 'password',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-267-     *   user_metadata: { name: 'Yoda' }
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-268-     * })
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-269-     * ```
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-270-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-271-     * @exampleResponse With custom user metadata
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-272-     * ```json
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-273-     * {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-274-     *   data: {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-275-     *     user: {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-276-     *       id: '1',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-277-     *       aud: 'authenticated',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-278-     *       role: 'authenticated',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-279-     *       email: 'example@email.com',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-280-     *       email_confirmed_at: '2024-01-01T00:00:00Z',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-281-     *       phone: '',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-282-     *       confirmation_sent_at: '2024-01-01T00:00:00Z',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-283-     *       confirmed_at: '2024-01-01T00:00:00Z',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-284-     *       last_sign_in_at: '2024-01-01T00:00:00Z',
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-285-     *       app_metadata: {},
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-286-     *       user_metadata: {},
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-287-     *       identities: [
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-288-     *         {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-289-     *           "identity_id": "22222222-2222-2222-2222-222222222222",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-290-     *           "id": "1",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-291-     *           "user_id": "1",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-292-     *           "identity_data": {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-293-     *             "email": "example@email.com",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-294-     *             "email_verified": true,
+--
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-826-    data?: object;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-827-    /** The URL which will be appended to the email link generated. */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-828-    redirectTo?: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-829-}
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts:830:export type GenerateLinkParams = GenerateSignupLinkParams | GenerateInviteOrMagiclinkParams | GenerateRecoveryLinkParams | GenerateEmailChangeLinkParams;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-831-export type GenerateLinkResponse = RequestResultSafeDestructure<{
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-832-    properties: GenerateLinkProperties;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-833-    user: User;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-834-}>;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-835-/** The properties related to the email link generated  */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-836-export type GenerateLinkProperties = {
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-837-    /**
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-838-     * The email link to send to the user.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-839-     * The action_link follows the following format: auth/v1/verify?type={verification_type}&token={hashed_token}&redirect_to={redirect_to}
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-840-     * */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-841-    action_link: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-842-    /**
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-843-     * The raw email OTP.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-844-     * You should send this in the email if you want your users to verify using an OTP instead of the action link.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-845-     * */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-846-    email_otp: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-847-    /**
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-848-     * The hashed token appended to the action link.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-849-     * */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-850-    hashed_token: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-851-    /** The URL appended to the action link. */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-852-    redirect_to: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-853-    /** The verification type that the email link is associated to. */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-854-    verification_type: GenerateLinkType;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-855-};
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-856-export type GenerateLinkType = 'signup' | 'invite' | 'magiclink' | 'recovery' | 'email_change_current' | 'email_change_new';
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-857-export type MFAEnrollParams = MFAEnrollTOTPParams | MFAEnrollPhoneParams | MFAEnrollWebauthnParams;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-858-export type MFAUnenrollParams = {
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-859-    /** ID of the factor being unenrolled. */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-860-    factorId: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-861-};
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-862-type MFAVerifyParamsBase = {
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-863-    /** ID of the factor being verified. Returned in enroll(). */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-864-    factorId: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-865-    /** ID of the challenge being verified. Returned in challenge(). */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-866-    challengeId: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-867-};
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-868-type MFAVerifyTOTPParamFields = {
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-869-    /** Verification code provided by the user. */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-870-    code: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-871-};
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-872-export type MFAVerifyTOTPParams = MFAVerifyParamsBase & MFAVerifyTOTPParamFields;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-873-type MFAVerifyPhoneParamFields = MFAVerifyTOTPParamFields;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-874-export type MFAVerifyPhoneParams = MFAVerifyParamsBase & MFAVerifyPhoneParamFields;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-875-type MFAVerifyWebauthnParamFieldsBase = {
+--
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-1-import { Fetch } from './lib/fetch';
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts:2:import { AdminUserAttributes, GenerateLinkParams, GenerateLinkResponse, Pagination, User, UserResponse, GoTrueAdminMFAApi, PageParams, SignOutScope, GoTrueAdminOAuthApi, GoTrueAdminCustomProvidersApi, GoTrueAdminPasskeyApi, ExperimentalFeatureFlags } from './lib/types';
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-3-import { AuthError } from './lib/errors';
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-4-export default class GoTrueAdminApi {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-5-    /** Contains all MFA administration methods. */
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-6-    mfa: GoTrueAdminMFAApi;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-7-    /**
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-8-     * Contains all OAuth client administration methods.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-9-     * Only relevant when the [OAuth 2.1 server](/docs/guides/auth/oauth-server) is enabled in Supabase Auth.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-10-     */
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-11-    oauth: GoTrueAdminOAuthApi;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-12-    /** Contains all custom OIDC/OAuth provider administration methods. */
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-13-    customProviders: GoTrueAdminCustomProvidersApi;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-14-    /**
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-15-     * Contains all passkey administration methods.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-16-     */
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-17-    passkey: GoTrueAdminPasskeyApi;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-18-    protected url: string;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-19-    protected headers: {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-20-        [key: string]: string;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-21-    };
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-22-    protected fetch: Fetch;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-23-    protected experimental: ExperimentalFeatureFlags;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-24-    /**
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-25-     * Creates an admin API client that can be used to manage users and OAuth clients.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-26-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-27-     * @example Using supabase-js (recommended)
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-28-     * ```ts
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-29-     * import { createClient } from '@supabase/supabase-js'
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-30-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-31-     * const supabase = createClient('https://xyzcompany.supabase.co', 'your-secret-key')
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-32-     * const { data, error } = await supabase.auth.admin.listUsers()
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-33-     * ```
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-34-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-35-     * @example Standalone import for bundle-sensitive environments
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-36-     * ```ts
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-37-     * import { GoTrueAdminApi } from '@supabase/auth-js'
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-38-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-39-     * const admin = new GoTrueAdminApi({
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-40-     *   url: 'https://xyzcompany.supabase.co/auth/v1',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-41-     *   headers: { Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}` },
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-42-     * })
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-43-     * ```
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-44-     */
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-45-    constructor({ url, headers, fetch, experimental, }: {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-46-        url: string;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-47-        headers?: {
+--
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-245-     *   newEmail: 'new.email@example.com'
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-246-     * })
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-247-     * ```
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-248-     */
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts:249:    generateLink(params: GenerateLinkParams): Promise<GenerateLinkResponse>;
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-250-    /**
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-251-     * Creates a new user.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-252-     * This function should only be called on a server. Never expose your `service_role` key in the browser.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-253-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-254-     * @category Auth
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-255-     * @subcategory Auth Admin
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-256-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-257-     * @remarks
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-258-     * - To confirm the user's email address or phone number, set `email_confirm` or `phone_confirm` to true. Both arguments default to false.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-259-     * - `createUser()` will not send a confirmation email to the user. You can use [`inviteUserByEmail()`](/docs/reference/javascript/auth-admin-inviteuserbyemail) if you want to send them an email invite instead.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-260-     * - If you are sure that the created user's email or phone number is legitimate and verified, you can set the `email_confirm` or `phone_confirm` param to `true`.
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-261-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-262-     * @example With custom user metadata
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-263-     * ```js
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-264-     * const { data, error } = await supabase.auth.admin.createUser({
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-265-     *   email: 'user@email.com',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-266-     *   password: 'password',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-267-     *   user_metadata: { name: 'Yoda' }
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-268-     * })
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-269-     * ```
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-270-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-271-     * @exampleResponse With custom user metadata
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-272-     * ```json
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-273-     * {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-274-     *   data: {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-275-     *     user: {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-276-     *       id: '1',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-277-     *       aud: 'authenticated',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-278-     *       role: 'authenticated',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-279-     *       email: 'example@email.com',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-280-     *       email_confirmed_at: '2024-01-01T00:00:00Z',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-281-     *       phone: '',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-282-     *       confirmation_sent_at: '2024-01-01T00:00:00Z',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-283-     *       confirmed_at: '2024-01-01T00:00:00Z',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-284-     *       last_sign_in_at: '2024-01-01T00:00:00Z',
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-285-     *       app_metadata: {},
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-286-     *       user_metadata: {},
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-287-     *       identities: [
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-288-     *         {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-289-     *           "identity_id": "22222222-2222-2222-2222-222222222222",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-290-     *           "id": "1",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-291-     *           "user_id": "1",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-292-     *           "identity_data": {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-293-     *             "email": "example@email.com",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-294-     *             "email_verified": true,
+--
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-826-    data?: object;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-827-    /** The URL which will be appended to the email link generated. */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-828-    redirectTo?: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-829-}
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts:830:export type GenerateLinkParams = GenerateSignupLinkParams | GenerateInviteOrMagiclinkParams | GenerateRecoveryLinkParams | GenerateEmailChangeLinkParams;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-831-export type GenerateLinkResponse = RequestResultSafeDestructure<{
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-832-    properties: GenerateLinkProperties;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-833-    user: User;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-834-}>;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-835-/** The properties related to the email link generated  */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-836-export type GenerateLinkProperties = {
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-837-    /**
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-838-     * The email link to send to the user.
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-839-     * The action_link follows the following format: auth/v1/verify?type={verification_type}&token={hashed_token}&redirect_to={redirect_to}
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-840-     * */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-841-    action_link: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-842-    /**
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-843-     * The raw email OTP.
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-844-     * You should send this in the email if you want your users to verify using an OTP instead of the action link.
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-845-     * */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-846-    email_otp: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-847-    /**
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-848-     * The hashed token appended to the action link.
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-849-     * */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-850-    hashed_token: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-851-    /** The URL appended to the action link. */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-852-    redirect_to: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-853-    /** The verification type that the email link is associated to. */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-854-    verification_type: GenerateLinkType;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-855-};
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-856-export type GenerateLinkType = 'signup' | 'invite' | 'magiclink' | 'recovery' | 'email_change_current' | 'email_change_new';
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-857-export type MFAEnrollParams = MFAEnrollTOTPParams | MFAEnrollPhoneParams | MFAEnrollWebauthnParams;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-858-export type MFAUnenrollParams = {
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-859-    /** ID of the factor being unenrolled. */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-860-    factorId: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-861-};
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-862-type MFAVerifyParamsBase = {
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-863-    /** ID of the factor being verified. Returned in enroll(). */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-864-    factorId: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-865-    /** ID of the challenge being verified. Returned in challenge(). */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-866-    challengeId: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-867-};
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-868-type MFAVerifyTOTPParamFields = {
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-869-    /** Verification code provided by the user. */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-870-    code: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-871-};
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-872-export type MFAVerifyTOTPParams = MFAVerifyParamsBase & MFAVerifyTOTPParamFields;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-873-type MFAVerifyPhoneParamFields = MFAVerifyTOTPParamFields;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-874-export type MFAVerifyPhoneParams = MFAVerifyParamsBase & MFAVerifyPhoneParamFields;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-875-type MFAVerifyWebauthnParamFieldsBase = {
+=== hashed_token / action_link ===
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-155-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-156-     * @exampleResponse Generate a signup link
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-157-     * ```json
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-158-     * {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-159-     *   "data": {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-160-     *     "properties": {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-161-     *       "action_link": "<LINK_TO_SEND_TO_USER>",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-162-     *       "email_otp": "999999",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts:163:     *       "hashed_token": "<HASHED_TOKEN",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-164-     *       "redirect_to": "<REDIRECT_URL>",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-165-     *       "verification_type": "signup"
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-166-     *     },
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-167-     *     "user": {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-168-     *       "id": "11111111-1111-1111-1111-111111111111",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-169-     *       "aud": "authenticated",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-170-     *       "role": "authenticated",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-171-     *       "email": "email@example.com",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-172-     *       "phone": "",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-173-     *       "confirmation_sent_at": "2024-01-01T00:00:00Z",
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-174-     *       "app_metadata": {
+node_modules/@supabase/auth-js/dist/module/GoTrueAdminApi.d.ts-175-     *         "provider": "email",
+--
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-831-export type GenerateLinkResponse = RequestResultSafeDestructure<{
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-832-    properties: GenerateLinkProperties;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-833-    user: User;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-834-}>;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-835-/** The properties related to the email link generated  */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-836-export type GenerateLinkProperties = {
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-837-    /**
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-838-     * The email link to send to the user.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts:839:     * The action_link follows the following format: auth/v1/verify?type={verification_type}&token={hashed_token}&redirect_to={redirect_to}
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-840-     * */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-841-    action_link: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-842-    /**
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-843-     * The raw email OTP.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-844-     * You should send this in the email if you want your users to verify using an OTP instead of the action link.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-845-     * */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-846-    email_otp: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-847-    /**
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-848-     * The hashed token appended to the action link.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-849-     * */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts:850:    hashed_token: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-851-    /** The URL appended to the action link. */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-852-    redirect_to: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-853-    /** The verification type that the email link is associated to. */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-854-    verification_type: GenerateLinkType;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-855-};
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-856-export type GenerateLinkType = 'signup' | 'invite' | 'magiclink' | 'recovery' | 'email_change_current' | 'email_change_new';
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-857-export type MFAEnrollParams = MFAEnrollTOTPParams | MFAEnrollPhoneParams | MFAEnrollWebauthnParams;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-858-export type MFAUnenrollParams = {
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-859-    /** ID of the factor being unenrolled. */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-860-    factorId: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-861-};
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-862-type MFAVerifyParamsBase = {
+--
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-155-     *
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-156-     * @exampleResponse Generate a signup link
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-157-     * ```json
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-158-     * {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-159-     *   "data": {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-160-     *     "properties": {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-161-     *       "action_link": "<LINK_TO_SEND_TO_USER>",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-162-     *       "email_otp": "999999",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts:163:     *       "hashed_token": "<HASHED_TOKEN",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-164-     *       "redirect_to": "<REDIRECT_URL>",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-165-     *       "verification_type": "signup"
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-166-     *     },
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-167-     *     "user": {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-168-     *       "id": "11111111-1111-1111-1111-111111111111",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-169-     *       "aud": "authenticated",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-170-     *       "role": "authenticated",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-171-     *       "email": "email@example.com",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-172-     *       "phone": "",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-173-     *       "confirmation_sent_at": "2024-01-01T00:00:00Z",
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-174-     *       "app_metadata": {
+node_modules/@supabase/auth-js/dist/main/GoTrueAdminApi.d.ts-175-     *         "provider": "email",
+--
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-831-export type GenerateLinkResponse = RequestResultSafeDestructure<{
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-832-    properties: GenerateLinkProperties;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-833-    user: User;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-834-}>;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-835-/** The properties related to the email link generated  */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-836-export type GenerateLinkProperties = {
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-837-    /**
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-838-     * The email link to send to the user.
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts:839:     * The action_link follows the following format: auth/v1/verify?type={verification_type}&token={hashed_token}&redirect_to={redirect_to}
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-840-     * */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-841-    action_link: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-842-    /**
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-843-     * The raw email OTP.
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-844-     * You should send this in the email if you want your users to verify using an OTP instead of the action link.
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-845-     * */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-846-    email_otp: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-847-    /**
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-848-     * The hashed token appended to the action link.
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-849-     * */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts:850:    hashed_token: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-851-    /** The URL appended to the action link. */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-852-    redirect_to: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-853-    /** The verification type that the email link is associated to. */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-854-    verification_type: GenerateLinkType;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-855-};
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-856-export type GenerateLinkType = 'signup' | 'invite' | 'magiclink' | 'recovery' | 'email_change_current' | 'email_change_new';
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-857-export type MFAEnrollParams = MFAEnrollTOTPParams | MFAEnrollPhoneParams | MFAEnrollWebauthnParams;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-858-export type MFAUnenrollParams = {
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-859-    /** ID of the factor being unenrolled. */
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-860-    factorId: string;
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-861-};
+node_modules/@supabase/auth-js/dist/main/lib/types.d.ts-862-type MFAVerifyParamsBase = {
