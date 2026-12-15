@@ -1,0 +1,48 @@
+=== INVITE/MAGICLINK PARAMS ===
+798:export type GenerateInviteOrMagiclinkParams = {
+799-    type: 'invite' | 'magiclink';
+800-    /** The user's email */
+801-    email: string;
+802-    options?: Pick<GenerateLinkOptions, 'data' | 'redirectTo'>;
+803-};
+804-export type GenerateRecoveryLinkParams = {
+805-    type: 'recovery';
+806-    /** The user's email */
+807-    email: string;
+808-    options?: Pick<GenerateLinkOptions, 'redirectTo'>;
+809-};
+810-export type GenerateEmailChangeLinkParams = {
+811-    type: 'email_change_current' | 'email_change_new';
+812-    /** The user's email */
+813-    email: string;
+814-    /**
+815-     * The user's new email. Only required if type is 'email_change_current' or 'email_change_new'.
+816-     */
+817-    newEmail: string;
+818-    options?: Pick<GenerateLinkOptions, 'redirectTo'>;
+819-};
+820-export interface GenerateLinkOptions {
+=== SIGNUP PARAMS (shape reference) ===
+792:export type GenerateSignupLinkParams = {
+793-    type: 'signup';
+794-    email: string;
+795-    password: string;
+796-    options?: Pick<GenerateLinkOptions, 'data' | 'redirectTo'>;
+797-};
+798-export type GenerateInviteOrMagiclinkParams = {
+799-    type: 'invite' | 'magiclink';
+800-    /** The user's email */
+801-    email: string;
+802-    options?: Pick<GenerateLinkOptions, 'data' | 'redirectTo'>;
+803-};
+804-export type GenerateRecoveryLinkParams = {
+805-    type: 'recovery';
+806-    /** The user's email */
+807-    email: string;
+808-    options?: Pick<GenerateLinkOptions, 'redirectTo'>;
+809-};
+810-export type GenerateEmailChangeLinkParams = {
+811-    type: 'email_change_current' | 'email_change_new';
+812-    /** The user's email */
+813-    email: string;
+814-    /**
