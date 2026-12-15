@@ -33,7 +33,13 @@ jobs:
         run: node scripts/generate-seed.mjs .contracts
 
       - name: Start the local stack
-        run: supabase start
+        run: |
+          if supabase start > /tmp/start.log 2>&1; then
+            echo "local stack started (output suppressed: it prints local keys)"
+          else
+            grep -v -E 'Secret|Access Key|Secret Key|sb_secret_|sb_publishable_' /tmp/start.log || true
+            exit 1
+          fi
 
       - name: Seed guard is fail-closed without an environment row
         run: |
