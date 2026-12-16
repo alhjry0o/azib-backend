@@ -32,6 +32,17 @@ jobs:
           node scripts/sync-contracts.mjs .contracts
           node scripts/check-contracts-vendor.mjs
 
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Typecheck the three Edge functions
+        run: |
+          deno check --config supabase/functions/deno.json \
+            supabase/functions/invite-staff/index.ts \
+            supabase/functions/assign-role/index.ts \
+            supabase/functions/verify-audit-chain/index.ts
+            
       - name: Generate enums and catalog seed
         run: node scripts/generate-seed.mjs .contracts
 
