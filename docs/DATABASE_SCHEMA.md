@@ -1,8 +1,8 @@
 # DATABASE_SCHEMA — الطبقة 0 (AD09)
 
-> **تصميم معتمد قبل التنفيذ.** المهاجرات في AD09.2 والاختبارات في AD09.3.
+> **مُطابَق للتنفيذ المُنجَز:** **16 مهاجرة (0001–0016)** · **15 ملف pgTAP / 53 توكيداً · PASS**.
 > **13 جدولاً · صفر جدول تطبيق.** الطبقة 1 لـMobile P18، الطبقة 2 لـAD25.
-> **مستودع عام:** لا أسرار ولا بيانات حقيقية. الأمثلة بمعرّفات مُختلَقة.
+> **مستودع عام:** لا أسرار ولا بيانات حقيقية.
 
 ---
 
@@ -10,13 +10,14 @@
 
 | السكيما | الغرض | مكشوفة لـPostgREST |
 |---|---|---|
-| `public` | جداول الطبقة 0 الـ13 + مناظير `my_*` | **نعم** |
-| **`private`** | `has_permission` · `has_role` · مساعدات | **لا — ممنوع كشفها** |
+| `public` | جداول الطبقة 0 الـ13 + مناظير `my_*` + `verify_audit_chain()` | **نعم** |
+| **`private`** | `has_permission` · `has_role` · `audit_chain_assign` · `audit_chain_payload` · `audit_forbid_mutation` · `enforce_*_sod` · `staff_invitation_ttl_days` · `staff_invitations_set_expiry` | **لا — ممنوع كشفها** |
 | `extensions` | `pgcrypto` · `pg_trgm` · `unaccent` (+`pgtap` في الاختبارات فقط) | لا |
+| **`tests`** | حاضنة pgTAP: helpers + منح USAGE/EXECUTE | لا |
 | `auth` | يديرها GoTrue | حسب الافتراضي |
 
-**الامتدادات في مهاجرة مستقلة:** `create extension if not exists pgcrypto with schema extensions;` ومثلها `pg_trgm` و`unaccent`.
-**`pgtap` لا يُنشأ في مهاجرة إنتاج** — يُنشئه مُشغّل الاختبارات (ADR-0009).
+**`0001`:** `create extension if not exists … with schema extensions` للثلاثة · `create schema private` · `revoke all on schema private from public` · `grant usage` لـ`authenticated/service_role`.
+**`pgtap` لا يُنشأ في مهاجرة إنتاج** — يُنشئه `0000_pgtap_setup.sql`.
 
 ---
 
@@ -72,10 +73,11 @@ erDiagram
     timestamptz starts_at
     timestamptz ends_at
     timestamptz revoked_at
-    uuid revoked_by
-    uuid granted_by
-    uuid second_approver_id
+    uuid revoked_by FK
+    uuid granted_by FK
+    uuid second_approver_id FK
     text reason_key
+    timestamptz created_at
   }
   access_grants {
     uuid id PK
@@ -83,10 +85,12 @@ erDiagram
     text permission_id FK
     access_grant_status status
     text reason_key
+    timestamptz requested_at
     timestamptz starts_at
     timestamptz expires_at
     timestamptz revoked_at
-    uuid approved_by
+    uuid approved_by FK
+    timestamptz created_at
   }
   sod_rules {
     text id PK
@@ -100,9 +104,13 @@ erDiagram
     text email
     uuid invited_by FK
     text role_id FK
+    text_arr regions
     invitation_status status
     text token_hash
     timestamptz expires_at
+    timestamptz accepted_at
+    timestamptz revoked_at
+    timestamptz created_at
   }
   login_events {
     uuid id PK
@@ -112,30 +120,34 @@ erDiagram
     text ip_hash
     text user_agent_hash
     timestamptz occurred_at
+    data_origin data_origin
   }
   audit_logs {
     bigint seq PK
     uuid id UK
     uuid actor_id
+    text actor_kind
     text action
     text target
     jsonb meta
+    data_origin data_origin
+    timestamptz created_at
     text prev_hash UK
     text row_hash UK
-    timestamptz created_at
-    data_origin data_origin
   }
   audit_anchors {
     uuid id PK
     bigint seq UK
     text row_hash
     timestamptz anchored_at
-    uuid anchored_by
+    uuid anchored_by FK
+    text note_key
   }
   system_settings {
     text key PK
     jsonb value
     uuid active_policy_version_id FK
+    uuid updated_by FK
     timestamptz updated_at
   }
   policy_versions {
@@ -144,7 +156,9 @@ erDiagram
     int version
     policy_version_status status
     jsonb value
-    uuid published_by
+    uuid published_by FK
+    timestamptz published_at
+    timestamptz created_at
   }
 ```
 
@@ -152,21 +166,21 @@ erDiagram
 
 ---
 
-## 3) Enums
+## 3) Enums (`0002` مولَّدة · `0003` محلية)
 
-### 3.1 مولّدة من contracts (يقارنها pgTAP حرفياً)
+### 3.1 مولّدة من contracts — يقارنها `0004_enums_match_contracts` حرفياً
 
 | النوع | العدد | المصدر في الـvendor |
 |---|---|---|
 | `admin_role` | **12** | `permissions/roles.js → ADMIN_ROLES` |
 | `module_key` | **17** | `permissions/catalog.js → MODULE_KEYS` |
 | `sod_action` | **4** | `sod/rules.js → SOD_ACTIONS` |
-| `sod_rule_kind` | **5** | مشتق من `sod/rules.js → SOD_RULES[].kind` (distinct مرتّب) |
+| `sod_rule_kind` | **5** | مشتق من `SOD_RULES[].kind` (distinct مرتّب) |
 | `data_origin` | **2** | `schemas/common.js → DataOriginSchema.options` |
 
-**لا قيمة تُكتب يدوياً.** المولّد يُخرج `create type … as enum (…)` من المصفوفات، واختبار pgTAP يقارن `enum_range` بالمصفوفة المرجعية عنصراً بعنصر.
+**لا قيمة تُكتب يدوياً.** المولّد يُخرج `create type … as enum (…)`، والمولّد **يرفض الكتابة فوق `0002` قائم** ويكشف الانحراف.
 
-### 3.2 محلية معلَنة (بنيوية لا سياسة · لا مقابل في contracts)
+### 3.2 محلية معلَنة (بنيوية لا سياسة)
 
 | النوع | القيم |
 |---|---|
@@ -176,158 +190,156 @@ erDiagram
 | `policy_version_status` | `draft` · `published` · `superseded` |
 | `login_event_outcome` | `success` · `failure` |
 
-**لا مدة ولا نصاب ولا عتبة في أي نوع** — تلك سياسة معلّقة (`PROJECT_CONTEXT §8 B4`).
+**لا مدة ولا نصاب ولا عتبة في أي نوع.** الاستثناء الوحيد المحسوم: **مدة الدعوة 7 أيام** — وهي **في السياسة لا في النوع** (§9).
 
 ---
 
-## 4) الجداول — قيود جوهرية
+## 4) الجداول — قيود جوهرية (`0004`–`0006`)
 
-| الجدول | قيود إلزامية |
+| الجدول | قيود |
 |---|---|
-| `staff_profiles` | `user_id` **UNIQUE** references `auth.users(id)` · **لا INSERT لـ`authenticated`** (الإنشاء بدعوة Edge فقط) |
-| `roles` / `permissions` | بذرة مولّدة · `id` نصّي من الكتالوج · **لا كتابة لـ`authenticated`** |
-| `role_permissions` | PK مركّب · FK للطرفين · **لا كتابة لـ`authenticated`** |
-| `staff_role_assignments` | `check (ends_at is null or ends_at > starts_at)` · `check (revoked_at is null or revoked_by is not null)` · **trigger قاعدة الشخصين**: دور مميّز ⇒ `second_approver_id not null` و`<> granted_by` · **trigger منع منح النفس**: `staff_id <> granted_by` |
-| `access_grants` | `check (expires_at > starts_at)` · **مدة الرفع سياسة معلّقة** ⇒ لا default رقمي · `reason_key` إلزامي |
+| `staff_profiles` | `user_id` **UNIQUE** → `auth.users(id)` · **لا INSERT/UPDATE لـ`authenticated`** (الإنشاء بدعوة Edge فقط) |
+| `roles` / `permissions` / `role_permissions` | بذرة مولّدة · PK مركّب للربط · **لا كتابة لـ`authenticated`** |
+| `staff_role_assignments` | `ends_at > starts_at` · `revoked_at ⇒ revoked_by` · **trigger قاعدة الشخصين** · **trigger منع منح النفس** · **trigger حصرية Auditor** |
+| `access_grants` | `expires_at > starts_at` · **لا default رقمي للمدة** · `reason_key` إلزامي · trigger يفرض `approved_by ≠ staff_id` ونافذة زمنية عند `active` |
 | `sod_rules` | **`check (allow_override = false)`** — لا مسار تجاوز حتى لـ`super_admin` |
-| `staff_invitations` | **`token_hash` فقط — لا رمز خام** · فهرس فريد جزئي على `email` حيث `status='pending'` |
-| `login_events` | **`ip_hash` و`user_agent_hash` فقط** — لا IP ولا UA خام |
-| `audit_logs` | §8 · **إلحاق فقط** |
-| `audit_anchors` | `UNIQUE(seq)` · **إلحاق فقط** |
-| `system_settings` | `key` PK · صف `environment` **لا تُنشئه مهاجرة** |
-| `policy_versions` | `UNIQUE(key, version)` · `check (version > 0)` · النشرصلاحية حساسة |
+| `staff_invitations` | **`token_hash` فقط** · فهرس فريد جزئي على `email where status='pending'` · **`expires_at` يضبطه trigger السياسة** |
+| `login_events` | **`ip_hash`/`user_agent_hash` فقط** — لا IP ولا UA خام |
+| `audit_logs` / `audit_anchors` | §8 · **إلحاق فقط** |
+| `system_settings` | `key` PK · صف `environment` **لا تُنشئه مهاجرة** · صف `staff_invitation` من `0014` |
+| `policy_versions` | `UNIQUE(key, version)` · `version > 0` |
 
-**النطاق الجغرافي:** `regions text[]` — **مصفوفة فارغة ⇒ نطاق عام**، ومصفوفة غير فارغة ⇒ قصر على تلك المناطق. تُفحص داخل `private.has_permission`.
-
----
-
-## 5) الدوال (سكيما `private`)
-
-```
-private.has_permission(p_permission_id text, p_region_id text default null) returns boolean
-private.has_role(p_role_id text) returns boolean
-```
-
-**خصائص إلزامية لكلتيهما:**
-- `language plpgsql` · **`security definer`** · **`set search_path = ''`**.
-- **كل اسم مؤهّل بالكامل** (`public.staff_role_assignments`, `auth.jwt()`, …).
-- `revoke all on function … from public;` ثم `grant execute … to authenticated, service_role;`.
-- **شرط aal2 داخل الدالة أيضاً**: `(select auth.jwt()->>'aal') = 'aal2'` وإلا `false`.
--Assignment ساري: `revoked_at is null` · `starts_at <= now()` · `(ends_at is null or ends_at > now())` · والنطاق يطابق `p_region_id` (أو `regions` فارغة).
-- **رفع JIT ساري** يُضاف إلى الصلاحيات فقط عند `status='active'` وضمن النافذة الزمنية.
-- **لا استثناء لـ`super_admin`**؛ ولا لجلسة مرفوعة عن قواعد SoD.
-
-**المناظير:** `public.my_permissions` و`public.my_role_assignments` بـ**`security_invoker = true`** — وسيلة Edge للتحقق بهويّة المستخدم دون كشف `private`.
-
-**توضيح لـ`invite-staff`:** يتحقق من صلاحية المستدعي بعميل يحمل JWT المستخدم عبر مناظير `my_*`، ثم ينشئ الحساب بعميل خدمي منفصل **بلا تمرير JWT المستخدم**. لا يُخلط العميلان في طلب واحد.
+**النطاق الجغرافي:** `regions text[]` — **فارغة ⇒ نطاق عام**، غير فارغة ⇒ قصر. تُفحص داخل `private.has_permission`.
 
 ---
 
-## 6) مصفوفة السياسات (RLS)
+## 5) الدوال
+
+### 5.1 `private` — SECURITY DEFINER · `SET search_path = ''` · أسماء مؤهّلة
+
+| الدالة | المهاجرة | الغرض |
+|---|---|---|
+| `has_permission(text, text)` | 0007 | aal2 + تعيين ساري (زمن/نطاق) + JIT ساري |
+| `has_role(text)` | 0007 | aal2 + تعيين ساري |
+| `audit_chain_assign()` | 0011 · **استُبدلت في 0015** | قفل استشاري + `prev_hash` + `row_hash` |
+| **`audit_chain_payload(audit_logs)`** | **0015** | **التطبيع الوحيد** — يستدعيه الكاتب والمتحقق |
+| `audit_forbid_mutation()` | 0011 | يرفع استثناءً على UPDATE/DELETE/TRUNCATE |
+| `enforce_role_assignment_sod()` | 0012 | شخصان · منع منح النفس · حصرية Auditor |
+| `enforce_access_grant_sod()` | 0012 | سبب إلزامي · `approved_by ≠ staff_id` · نافذة |
+| **`staff_invitation_ttl_days()`** | **0014** | يقرأ السياسة · **fail-closed** |
+| **`staff_invitations_set_expiry()`** | **0014** | يضبط `expires_at` متجاوزاً قيمة العميل |
+
+**كل دالة:** `revoke all … from public` ثم منح صريح. **`0016`** يمنح EXECUTE على `audit_chain_payload` لـ`authenticated/service_role` (**بمهاجرة جديدة — ADR-0013**).
+
+### 5.2 `public`
+
+| الكائن | المهاجرة | الخصائص |
+|---|---|---|
+| `my_role_assignments` | 0013 | **`security_invoker = true`** · صفوف المستدعي فقط |
+| `my_permissions` | 0013 | **`security_invoker = true`** · `(permission_id, regions)` للتعيينات السارية |
+| **`verify_audit_chain()`** | **0015** | **`security invoker`** + فحص `audit.integrity.verify` داخلياً ⇒ يعيد `{ ok, length, headHash, brokenAtSeq }` |
+
+---
+
+## 6) مصفوفة السياسات (`0008` + `0009`)
 
 **كل جدول:** `enable row level security`. **`staff_role_assignments`: ENABLE بلا FORCE** (ADR-0006).
+**`0008`** ينشئ سياسة **`aal2_required` `AS RESTRICTIVE`** على **الـ13** عبر متغيّر `tables text[]`.
 
-| الجدول | RESTRICTIVE (aal2) | Permissive للقراءة | Permissive للكتابة |
+| الجدول | RESTRICTIVE aal2 | قراءة | كتابة |
 |---|---|---|---|
-| `staff_profiles` | ✅ | صفّ المستخدم نفسه + من يملك `users.profile.read` | **لا شيء** (Edge فقط) |
-| `roles` | ✅ | `using (true)` لـ`authenticated` | لا شيء |
-| `permissions` | ✅ | `using (true)` | لا شيء |
-| `role_permissions` | ✅ | `using (true)` | لا شيء |
-| `staff_role_assignments` | ✅ | صفّ الموظف نفسه + `rbac.role.read` | `rbac.role.assign` + **قاعدة الشخصين في trigger** |
-| `access_grants` | ✅ | صفّ الموظف + `rbac.grant.read` | طلب: الموظف نفسه · اعتماد: `rbac.role.assign` |
-| `sod_rules` | ✅ | `using (true)` | لا شيء |
-| `staff_invitations` | ✅ | `auth.account.read` | `auth.account.update` (Edge ينشئ فعلياً) |
-| `login_events` | ✅ | صفّ الموظف + `auth.session.read` | INSERT للنظام/Edge فقط |
-| `audit_logs` | ✅ | `audit.entry.read` | **INSERT فقط** بـ`with check` · **لا سياسة UPDATE/DELETE** |
-| `audit_anchors` | ✅ | `audit.entry.read` | INSERT بـ`audit.integrity.verify` |
-| `system_settings` | ✅ | `settings.config.read` | `settings.config.update` · النشر بـ`settings.policy.publish` |
+| `staff_profiles` | ✅ | صفّ المستخدم + `users.profile.read` | **لا شيء** |
+| `roles` · `permissions` · `role_permissions` · `sod_rules` | ✅ | `using (true)` | لا شيء |
+| `staff_role_assignments` | ✅ | **صفوفي (بلا الدالة)** + `rbac.role.read` | `rbac.role.assign` (insert/update) |
+| `access_grants` | ✅ | صفوفي + `rbac.grant.read` | طلب ذاتي (`status='requested'`) · اعتماد `rbac.role.assign` |
+| `staff_invitations` | ✅ | `auth.account.read` | `auth.account.update` |
+| `login_events` | ✅ | صفوفي + `auth.session.read` | لا شيء |
+| `audit_logs` | ✅ | `audit.entry.read` | **INSERT فقط** (`audit.entry.append`) |
+| `audit_anchors` | ✅ | `audit.entry.read` | INSERT (`audit.integrity.verify`) |
+| `system_settings` | ✅ | `settings.config.read` | `settings.config.update` |
 | `policy_versions` | ✅ | `settings.policy.read` | `settings.policy.publish` |
 
-**`anon`: لا سياسة ولا منح على أي جدول من الطبقة 0.**
+**`anon`: لا سياسة ولا منح.**
 
-**شكل سياسة aal2 (نمط رسمي):**
 ```
-create policy staff_aal2_required on public.<table>
+create policy aal2_required on public.<table>
   as restrictive for all to authenticated
-  using ((select auth.jwt()->>'aal') = 'aal2')
-  with check ((select auth.jwt()->>'aal') = 'aal2');
+  using ((select auth.jwt() ->> 'aal') = 'aal2')
+  with check ((select auth.jwt() ->> 'aal') = 'aal2');
 ```
 
 ---
 
-## 7) مصفوفة المنح (ADR-0005)
+## 7) مصفوفة المنح (`0010` + `0016`)
 
-**يبدأ كل شيء بـ:** `revoke all on all tables in schema public from anon, authenticated;`
+**البداية:** `revoke all on all tables in schema public from anon, authenticated;` (+ sequences + functions).
 
 | الجدول | `authenticated` | `service_role` |
 |---|---|---|
-| `staff_profiles` | SELECT (بلا INSERT/UPDATE/DELETE) | ALL |
+| `staff_profiles` | **SELECT فقط** | ALL |
 | `roles` · `permissions` · `role_permissions` · `sod_rules` | SELECT | ALL |
-| `staff_role_assignments` | SELECT · INSERT · UPDATE (الإبطال) | ALL |
-| `access_grants` | SELECT · INSERT · UPDATE | ALL |
+| `staff_role_assignments` · `access_grants` | SELECT · INSERT · UPDATE | ALL |
 | `staff_invitations` | SELECT · UPDATE | ALL |
 | `login_events` | SELECT | ALL |
-| **`audit_logs`** | **SELECT · INSERT فقط** | **SELECT · INSERT فقط** |
-| **`audit_anchors`** | **SELECT · INSERT فقط** | **SELECT · INSERT فقط** |
+| **`audit_logs` · `audit_anchors`** | **SELECT · INSERT فقط** | **SELECT · INSERT فقط** |
 | `system_settings` | SELECT · UPDATE | ALL |
 | `policy_versions` | SELECT · INSERT · UPDATE | ALL |
 
-**`anon`: صفر منح.** **`revoke UPDATE, DELETE, TRUNCATE on audit_logs, audit_anchors from public, anon, authenticated, service_role;`**
-**السلاسل (sequences):** منح `usage` حيث يلزم فقط.
+**`revoke UPDATE, DELETE, TRUNCATE on audit_logs, audit_anchors from public, anon, authenticated, service_role;`**
+**`0016`:** `grant execute on function private.audit_chain_payload(public.audit_logs) to authenticated, service_role;`
 
 ---
 
-## 8) سلسلة هاش التدقيق (ADR-0007)
-
-**الأعمدة:** `seq bigint generated always as identity primary key` · `prev_hash text not null unique` · `row_hash text not null unique`.
+## 8) سلسلة هاش التدقيق (`0011` + `0015`)
 
 **التكوين:** أول صف `prev_hash = repeat('0', 64)`.
 
-**BEFORE INSERT (لكل صف):**
-1. `perform pg_advisory_xact_lock(hashtext('audit_logs.chain')::bigint);` ⇒ **تسلسل الكتابة**.
-2. آخر صف بترتيب `seq desc limit 1` ⇒ `prev_hash`؛ لا صف ⇒ 64 صفراً.
-3. `canonical = jsonb_build_object('id',…,'actor_id',…,'action',…,'target',…,'meta',…,'data_origin',…,'created_at',…)` — **`jsonb` يرتّب المفاتيح حتمياً**.
-4. `row_hash = encode(extensions.digest(prev_hash || canonical::text, 'sha256'), 'hex')`.
+**BEFORE INSERT:**
+1. `perform pg_advisory_xact_lock(hashtext('public.audit_logs.chain')::bigint);`
+2. آخر `row_hash` بـ**`order by seq desc limit 1`** (لا `r.seq` — غامض داخل حلقة).
+3. `canonical = private.audit_chain_payload(NEW)` — **`jsonb_build_object` يرتّب المفاتيح حتمياً**.
+4. `row_hash = encode(extensions.digest(prev_hash || canonical, 'sha256'), 'hex')`.
 
-**منع التعديل:** `REVOKE UPDATE, DELETE, TRUNCATE` + **trigger BEFORE UPDATE OR DELETE OR TRUNCATE يرفع استثناءً** لكل الأدوار.
+**الحمولة:** `id · actor_id · actor_kind · action · target · meta · data_origin · created_at`.
 
-**`verify-audit-chain`** يعيد الحساب من التكوين ويقارن كل `prev_hash`/`row_hash`، ويُعيد `{ ok, length, headHash, brokenAtSeq }`.
+**منع التعديل:** REVOKE + trigger BEFORE UPDATE/DELETE (لكل صف) وTRUNCATE (لكل عبارة) على الجدولين.
 
-**اختبار التزامن:** إدراجان متزامنان ⇒ **لا تفرّع** (`unique(prev_hash)` + القفل)، والسلسلة تُعاد حسابها بنجاح.
-
----
-
-## 9) حارس البذر (ADR-0008)
-
-داخل `supabase/seed.sql` **قبل أي إدراج**:
-- اقرأ `public.system_settings` حيث `key='environment'`.
-- **صف مفقود أو `value is null` ⇒ `raise exception`** (fail-closed).
-- اسمح فقط عند `value->>'is_production' = 'false'` **و**`value->>'allow_seed' = 'true'`.
-- كل إدراج **idempotent** (`on conflict do nothing` أو upsert).
-- **كل صف بذرة `data_origin='demo'`** ما خلا صف البيئة نفسه.
-
-**الصف لا تُنشئه مهاجرة** ⇒ البذر مرفوض افتراضياً؛ CI/المُشغّل يُدرجه صراحةً.
+**التحقق:** `public.verify_audit_chain()` يعيد الحساب من التكوين ويقارن `prev_hash` بالسلسلة و`row_hash` بالمُعاد حسابه ⇒ أول انحراف في `brokenAtSeq`.
 
 ---
 
-## 10) الفهارس وخريطة الاختبارات
+## 9) حارس البذر ومدة الدعوة (`seed.sql` + `0014`)
 
-**فهارس:** `staff_role_assignments(staff_id, role_id)` · فهرس جزئي للساري (`revoked_at is null`) · `access_grants(staff_id, status)` · `audit_logs(seq desc)` · `login_events(staff_id, occurred_at desc)` · فهرس `pg_trgm` على `staff_profiles.display_name` · فهرس `unaccent` للبحث الإداري.
+**الحارس (قبل أي إدراج):** صف `environment` مفقود أو `value is null` ⇒ `raise exception 'seed refused: …'` · `is_production ≠ false` ⇒ رفض · `allow_seed ≠ true` ⇒ رفض · كل إدراج **idempotent**.
 
-| اختبار pgTAP | يقيس |
-|---|---|
-| `rls_enabled` | **لا جدول في `public` بلا RLS** |
-| `grants_matrix` | **المنح مطابقة §7** · `anon` صفر منح |
-| `aal1_rejected` | **aal1 مرفوض** على كل جدول حساس |
-| `enums_match_contracts` | `enum_range` = مصفوفات contracts حرفياً |
-| `per_role_visibility` | لكل دور من الـ12: ما يراه/لا يراه (**`is_empty` + بقاء الصف**) |
-| `sod_enforced` | Maker≠Checker · Auditor حصري · شخصان · COI · **لا تجاوز لـsuper_admin** |
-| `no_self_grant` | منع منح النفس (`throws_ok '42501'` أو trigger) |
-| `assignments_readable` | **قراءة `staff_role_assignments` كدور staff تكتمل** (لا `42P17`) |
-| `audit_immutable` | UPDATE/DELETE/TRUNCATE مرفوضة لكل الأدوار |
-| `chain_integrity` | إعادة الحساب من التكوين مطابقة |
-| `chain_no_fork` | **تزامن ⇒ لا تفرّع** |
-| `seed_guard` | صف مفقود/NULL ⇒ رفض · صف إنتاج ⇒ رفض · إعادة تشغيل ⇒ لا تكرار |
-| `allowed_write_returns` | كتابة مسموحة تُثبَت بـ**`returning`** لا `lives_ok` |
+**البذر كتالوجي:** **12 دوراً · 152 صلاحية · 528 ربطاً · 5 قواعد SoD** · **صفر صف مستخدم**.
 
-**التبديل:** `set local role authenticated;` + `set local request.jwt.claim.sub = '…';` + `set local request.jwt.claim.aal = 'aal2';`.
+**مدة الدعوة (ADR-0010):** `policy_versions('staff_invitation', v1, published, {"ttlDays":7})` + `system_settings` بمؤشّر النسخة + `staff_invitation_ttl_days()` **fail-closed** + trigger يضبط `expires_at` ⇒ **7 أيام**، وتغيير السياسة يغيّرها **بلا نشر كود**.
+
+---
+
+## 10) الفهارس وخريطة الاختبارات (15 ملفاً · 53 توكيداً)
+
+**فهارس:** `staff_role_assignments(staff_id, role_id)` + فهرس جزئي للساري · `access_grants(staff_id, status)` · `audit_logs(seq desc)` · `login_events(staff_id, occurred_at desc)` · فهرس فريد جزئي على `staff_invitations(email) where pending` · `pg_trgm` على `staff_profiles.display_name` · `unaccent` للبحث الإداري.
+
+| الملف | توكيدات | يقيس |
+|---|---|---|
+| `0000_pgtap_setup` | 1 | امتداد + سكيما `tests` + helpers + **منح USAGE/EXECUTE** |
+| `0001_rls_enabled` | 2 | **صفر جدول بلا RLS** · **13 جدولاً** |
+| `0002_grants_matrix` | 4 | anon صفر · لا تعديل تدقيق · `staff_profiles` SELECT فقط |
+| `0003_aal1_rejected` | 3 | aal1 مرفوض · aal2 مقبول (**التقاط المعرّف قبل التبديل**) |
+| `0004_enums_match_contracts` | 5 | `enum_range` = مصفوفات contracts |
+| `0005_per_role_visibility` | 12 | RLS يوافق الكتالوج لكل دور (**جدول مؤقت + توكيدات عليا**) |
+| `0006_sod_enforced` | 4 | شخصان · حصرية Auditor · لا تجاوز لـsuper_admin |
+| `0007_no_self_grant` | 2 | منع منح النفس |
+| `0008_assignments_readable` | 2 | **لا `42P17`** · منظور `my_role_assignments` |
+| `0009_audit_immutable` | 3 | UPDATE/DELETE/TRUNCATE مرفوضة |
+| `0010_chain_integrity` | 4 | 64 صفراً · سلسلة سليمة · `verify_audit_chain` (**تحت aal2 قبل `as_superuser`**) |
+| `0011_chain_no_fork` | 2 | لا تفرّع تحت دفعة إدراجات |
+| `0012_seed_guard` | 3 | **مدخلات قرار الحارس** (CI يبذر قبل pgTAP) |
+| `0013_allowed_write_returns` | 2 | كتابة مسموحة بـ**`RETURNING`** |
+| `0014_invitation_ttl_policy` | 4 | **7 أيام + تغيير السياسة ⇒ 14** |
+| **المقيس** | **53** | **`Result: PASS`** |
+
+**التبديل:** `tests.as_staff(user_id, aal)` يضبط `role` + **`request.jwt.claims`** (JSON كامل) + `request.jwt.claim.sub` · `tests.as_superuser()` يعيد `postgres`.
+**الحاضنة:** `tests.make_staff` · `tests.user_of` · `tests.bootstrap_admin` (ثلاثة موظفين لتحقيق قاعدة الشخصين) · `tests.grant_role`.
