@@ -1,43 +1,46 @@
 name: db-tests
-
 on:
   push:
     branches: [main]
   pull_request:
-
 concurrency:
   group: azib-backend-local-stack
   cancel-in-progress: false
 permissions:
   contents: read
-
 jobs:
-  migrations-and-seed:
+  database:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
-
       - uses: supabase/setup-cli@v1
         with:
           version: 3.6.0
-
       - name: Fetch azib-contracts at the pinned tag
         run: git clone --depth 1 --branch v0.1.0 https://github.com/alhjry0o/azib-contracts.git .contracts
-
-      - name: Build contracts (prepare runs the build)
+      - name: Build contracts
         working-directory: .contracts
         run: npm ci
-
-      - name: Generate enums + catalog seed
+      - name: Vendor ten modules and verify checksums
+        run: |
+          node scripts/sync-contracts.mjs .contracts
+          node scripts/check-contracts-vendor.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Typecheck the three Edge functions (fast gate, before Docker)
+        run: |
+          deno check --config supabase/functions/deno.json \
+            supabase/functions/invite-staff/index.ts \
+            supabase/functions/assign-role/index.ts \
+            supabase/functions/verify-audit-chain/index.ts
+      - name: Generate enums and catalog seed
         run: node scripts/generate-seed.mjs .contracts
-
       - name: Stop any leftover local stack
         run: supabase stop || true
-
       - name: Start the local stack
         run: |
           if supabase start > /tmp/start.log 2>&1; then
@@ -46,7 +49,6 @@ jobs:
             grep -v -E 'Secret|Access Key|Secret Key|sb_secret_|sb_publishable_' /tmp/start.log || true
             exit 1
           fi
-
       - name: Seed guard is fail-closed without an environment row
         run: |
           set +e
@@ -63,6 +65,16 @@ jobs:
             exit 1
           }
           echo "fail-closed guard verified"
-
       - name: Apply migrations and seed with the explicit bootstrap
         run: supabase db reset --sql-paths ci/environment.sql --sql-paths seed.sql
+      - name: pgTAP suite
+        run: supabase test db
+      - name: Generate database types
+        run: |
+          mkdir -p build
+          supabase gen types typescript --local > build/database.types.ts
+          test -s build/database.types.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: database-types
+          path: build/database.types.ts
