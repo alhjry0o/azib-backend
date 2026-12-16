@@ -3,7 +3,10 @@ begin;
 select plan(3);
 
 select tests.bootstrap_admin() as admin \gset
-select tests.as_staff(tests.user_of(:'admin'), 'aal1');
+-- Resolve the auth user id WHILE STILL SUPERUSER: under aal1 the RESTRICTIVE
+-- policy hides staff_profiles, so user_of() would return NULL.
+select tests.user_of(:'admin') as admin_user \gset
+select tests.as_staff(:'admin_user', 'aal1');
 
 select is_empty(
   $$ select * from public.staff_role_assignments $$,
