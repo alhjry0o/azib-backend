@@ -28,8 +28,9 @@ export async function resolveCaller(client: SupabaseClient): Promise<Caller | nu
     .select('staff_id')
     .limit(1);
   if (assignError || !assignments || assignments.length === 0) return null;
-
-  return { userId, staffId: assignments[0].staff_id as string, permissions };
+  const first = assignments[0];
+  if (!first) return null;
+  return { userId, staffId: first.staff_id as string, permissions };
 }
 
 export function lacks(caller: Caller, permission: string): boolean {
