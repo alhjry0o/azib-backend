@@ -4,8 +4,8 @@ on:
     branches: [main]
   pull_request:
 concurrency:
-  group: azib-backend-local-stack
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
