@@ -18,7 +18,7 @@ select is_empty(
   'aal1 resolves no permissions'
 );
 
-select tests.as_staff(tests.user_of(:'admin'), 'aal2');
+select tests.as_staff(:'admin_user', 'aal2');
 select isnt_empty(
   $$ select * from public.my_permissions $$,
   'the same session at aal2 does resolve permissions'
