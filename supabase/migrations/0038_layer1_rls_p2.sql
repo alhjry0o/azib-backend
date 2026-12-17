@@ -145,7 +145,7 @@ create policy participants_self_write on public.wedding_participants
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy participants_organizer_insert on public.wedding_participants
   as permissive for insert to authenticated
-  with check (private.wedding_can_edit(group_id) or user_id = (select auth.uid()));
+with check (private.wedding_can_edit(group_id));
 
 create policy join_requests_read on public.wedding_join_requests
   as permissive for select to authenticated
