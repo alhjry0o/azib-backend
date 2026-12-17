@@ -24,7 +24,10 @@ grant select on public.assistance_programs to authenticated;
 -- Applicant-editable columns ONLY. status / appeal_status / disbursement_status
 -- / reference_number / submitted_at / reviewer_note / decision / info_request
 -- are deliberately absent: sensitive transitions go through Edge/RPC only.
-grant select, insert on public.assistance_applications to authenticated;
+grant select on public.assistance_applications to authenticated;
+grant insert (applicant_id, program_id, requested_amount, currency, notes, payload,
+              publication_consent, data_origin)
+on public.assistance_applications to authenticated;
 grant update (requested_amount, notes, payload, publication_consent, deleted_at, updated_at)
   on public.assistance_applications to authenticated;
 
