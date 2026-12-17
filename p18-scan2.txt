@@ -1,0 +1,43 @@
+=== E2: storage-js declaration files ===
+=== E3: storage signatures ===
+=== C2: SupportedStorage body ===
+63:    storage?: SupportedStorage;
+64-    /**
+65-     * Stores the user object in a separate storage location from the rest of the session data. When non-null, `storage` will only store a JSON object containing the access and refresh token and some adjacent metadata, while `userStorage` will only contain the user object under the key `storageKey + '-user'`.
+66-     *
+67-     * When this option is set and cookie storage is used, `getSession()` and other functions that load a session from the cookie store might not return back a user. It's very important to always use `getUser()` to fetch a user object in those scenarios.
+68-     *
+69-     * @experimental
+70-     */
+71:    userStorage?: SupportedStorage;
+72-    fetch?: Fetch;
+73-    flowType?: AuthFlowType;
+74-    debug?: boolean | ((message: string, ...args: any[]) => void);
+75-    /**
+76-     * Provide your own locking mechanism based on the environment. By default
+77-     * the client coordinates refreshes itself (single-flight via
+78-     * `refreshingDeferred` + commit guard) and relies on the GoTrue server to
+79-     * resolve cross-tab refresh races. Passing a custom lock opts into a
+80-     * legacy path that wraps every auth operation in your supplied lock — this
+81-     * path is preserved for backwards compatibility (typically React Native
+82-     * `processLock` or Node multi-process setups).
+83-     *
+--
+1908:export type SupportedStorage = PromisifyMethods<Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>> & {
+1909-    /**
+1910-     * If set to `true` signals to the library that the storage medium is used
+1911-     * on a server and the values may not be authentic, such as reading from
+1912-     * request cookies. Implementations should not set this to true if the client
+1913-     * is used on a server that reads storage information from authenticated
+1914-     * sources, such as a secure database or file.
+1915-     */
+1916-    isServer?: boolean;
+1917-};
+1918-export type InitializeResult = {
+1919-    error: AuthError | null;
+1920-};
+=== J2: tags at HEAD ===
+=== J3: gate tags ===
+gate-G6
+=== J4: HEAD ===
+66a97f9afe3102cd81729a21d26d831c5a1775b6
