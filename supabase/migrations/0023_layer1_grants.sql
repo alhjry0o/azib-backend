@@ -35,7 +35,10 @@ grant select, insert on public.application_documents to authenticated;
 
 -- The donor may create an intent and cancel it before handoff. The transition
 -- itself is enforced by a trigger (0025), the column grant just permits it.
-grant select, insert on public.donations to authenticated;
+grant select on public.donations to authenticated;
+grant insert (donor_id, program_id, amount, currency, note, anonymous,
+              idempotency_key, data_origin)
+on public.donations to authenticated;
 grant update (status, note, deleted_at, updated_at) on public.donations to authenticated;
 
 grant select on public.disbursements to authenticated;
