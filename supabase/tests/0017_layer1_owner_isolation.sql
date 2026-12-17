@@ -41,13 +41,19 @@ select is(
   'a layer-1 session cannot use a staff policy path'
 );
 
-select is_empty(
-  $$ select * from public.eligibility_assessments $$,
-  'the advisory evaluation is never readable by the applicant'
+-- Denied by a MISSING GRANT (0023 grants nothing on these two tables), so
+-- Postgres raises 42501 BEFORE any policy runs. is_empty is the wrong
+-- mechanism for grant denials (ADR-0009) — throws_ok is the correct one,
+-- and it is a STRONGER proof: no read may even be attempted.
+select throws_ok(
+$$ select * from public.eligibility_assessments $$,
+'42501', null,
+'the applicant holds no grant on the advisory evaluation'
 );
-select is_empty(
-  $$ select * from public.dedup_fingerprints $$,
-  'dedup fingerprints are never readable by a client'
+select throws_ok(
+$$ select * from public.dedup_fingerprints $$,
+'42501', null,
+'a client holds no grant on dedup fingerprints'
 );
 
 select tests.as_superuser();
