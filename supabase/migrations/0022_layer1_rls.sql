@@ -60,8 +60,13 @@ create policy applications_owner_read on public.assistance_applications
   as permissive for select to authenticated
   using (applicant_id = (select auth.uid()) and deleted_at is null);
 create policy applications_owner_insert on public.assistance_applications
-  as permissive for insert to authenticated
-  with check (applicant_id = (select auth.uid()));
+as permissive for insert to authenticated
+with check (
+  applicant_id = (select auth.uid())
+  and status = 'draft'
+  and appeal_status = 'none'
+  and disbursement_status = 'none'
+);
 create policy applications_owner_update on public.assistance_applications
   as permissive for update to authenticated
   using (applicant_id = (select auth.uid()))
@@ -91,7 +96,14 @@ create policy donations_owner_read on public.donations
   using (donor_id = (select auth.uid()) and deleted_at is null);
 create policy donations_owner_insert on public.donations
   as permissive for insert to authenticated
-  with check (donor_id = (select auth.uid()) and status = 'intent_created');
+  with check (
+  donor_id = (select auth.uid())
+  and status = 'intent_created'
+  and verified_at is null
+  and verified_by is null
+  and receipt_number is null
+  and provider_reference is null
+);
 create policy donations_owner_update on public.donations
   as permissive for update to authenticated
   using (donor_id = (select auth.uid()))
