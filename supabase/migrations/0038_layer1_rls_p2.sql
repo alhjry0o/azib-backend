@@ -203,7 +203,14 @@ create policy shares_member_read on public.wedding_shares
   using (exists (select 1 from public.wedding_budgets b
                  where b.id = version_id and private.is_wedding_member(b.group_id)));
 create policy shares_self on public.wedding_shares
-  as permissive for insert to authenticated with check (user_id = (select auth.uid()));
+  as permissive for insert to authenticated
+  with check (
+    user_id = (select auth.uid())
+    and exists (
+      select 1 from public.wedding_budgets b
+      where b.id = version_id and private.is_wedding_member(b.group_id)
+    )
+  );
 create policy shares_self_update on public.wedding_shares
   as permissive for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
