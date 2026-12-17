@@ -5,7 +5,6 @@
 create or replace function private.donations_client_guard()
 returns trigger
 language plpgsql
-security definer
 set search_path = ''
 as $$
 begin
