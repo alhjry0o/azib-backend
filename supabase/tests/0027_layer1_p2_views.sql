@@ -16,9 +16,10 @@ select is((select count(*)::int from public.public_offers), 1, 'demo offers neve
 select is_empty($$ select * from public.public_impact where count is not null $$,
   'small aggregates are suppressed below the contracts threshold');
 select ok((select private.small_number_threshold() > 0), 'the threshold comes from the contracts generator');
-
+select tests.make_wedding(:'owner') as wedding \gset
 select tests.as_user(:'owner','aal1');
-select isnt_empty($$ select * from public.my_weddings $$, 'my_weddings resolves for the caller');
+select isnt_empty(format($f$ select * from public.my_weddings where id = %L $f$, :'wedding'),
+'my_weddings resolves for the caller');
 select tests.as_superuser();
 
 select is((select count(*)::int from information_schema.role_table_grants
