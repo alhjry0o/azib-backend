@@ -1,0 +1,393 @@
+=== A: version + peers ===
+version = '2.120.1'
+peerDependencies = { '@opentelemetry/api': '>=1.0.0' }
+installed 2.120.1
+=== B: auth session options ===
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-43-    protected get jwks_cached_at(): number;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-44-    protected set jwks_cached_at(value: number);
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts:45:    protected autoRefreshToken: boolean;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts:46:    protected persistSession: boolean;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-47-    protected storage: SupportedStorage;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-48-    /**
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-49-     * @experimental
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-50-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-51-    protected userStorage: SupportedStorage | null;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-52-    protected memoryStorage: {
+--
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-105-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-106-    private _pendingInitNotifications;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts:107:    protected detectSessionInUrl: boolean | ((url: URL, params: {
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-108-        [parameter: string]: string;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-109-    }) => boolean);
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-110-    protected url: string;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-111-    protected headers: {
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-112-        [key: string]: string;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-113-    };
+--
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-1986-     * Checks if the current URL contains parameters given by an implicit oauth grant flow (https://www.rfc-editor.org/rfc/rfc6749.html#section-4.2)
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-1987-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts:1988:     * If `detectSessionInUrl` is a function, it will be called with the URL and params to determine
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-1989-     * if the URL should be processed as a Supabase auth callback. This allows users to exclude
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-1990-     * URLs from other OAuth providers (e.g., Facebook Login) that also return access_token in the fragment.
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-1991-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-1992-    private _isImplicitGrantCallback;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-1993-    /**
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-1994-     * Checks if the current URL and backing storage contain parameters given by a PKCE flow
+--
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2311-     * necessary.
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2312-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts:2313:     * If you set the {@link GoTrueClientOptions#autoRefreshToken} you don't need
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2314-     * to call this function, it will be called for you.
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2315-     *
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2316-     * On browsers the refresh process works only when the tab/window is in the
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2317-     * foreground to conserve resources as well as prevent race conditions and
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2318-     * flooding auth with requests. If you call this method any managed
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2319-     * visibility change callback will be removed and you must manage visibility
+--
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2415-     * Runs the auto refresh token tick.
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2416-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts:2417:    private _autoRefreshTokenTick;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2418-    /**
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2419-     * Registers callbacks on the browser / platform, which in-turn run
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2420-     * algorithms when the browser window/tab are in foreground. On non-browser
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2421-     * platforms it assumes always foreground.
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2422-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2423-    private _handleVisibilityChange;
+--
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-48-     * @example
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-49-     * ```ts
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts:50:     * detectSessionInUrl: (url, params) => {
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-51-     *   // Ignore Facebook OAuth redirects
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-52-     *   if (url.pathname === '/facebook/redirect') return false
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-53-     *   // Use default detection for other URLs
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-54-     *   return Boolean(params.access_token || params.error_description)
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-55-     * }
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-56-     * ```
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-57-     */
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts:58:    detectSessionInUrl?: boolean | ((url: URL, params: {
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-59-        [parameter: string]: string;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-60-    }) => boolean);
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts:61:    autoRefreshToken?: boolean;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts:62:    persistSession?: boolean;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-63-    storage?: SupportedStorage;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-64-    /**
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-65-     * Stores the user object in a separate storage location from the rest of the session data. When non-null, `storage` will only store a JSON object containing the access and refresh token and some adjacent metadata, while `userStorage` will only contain the user object under the key `storageKey + '-user'`.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-66-     *
+=== C: auth storage type ===
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-2-import { AuthError } from './lib/errors';
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-3-import { Fetch } from './lib/fetch';
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-4-import { Deferred } from './lib/helpers';
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts:5:import type { AuthChangeEvent, AuthFlowType, AuthOtpResponse, AuthResponse, AuthTokenResponse, AuthTokenResponsePassword, CallRefreshTokenResult, GoTrueClientOptions, GoTrueMFAApi, InitializeResult, JWK, JwtHeader, JwtPayload, LockFunc, OAuthResponse, AuthOAuthServerApi, ResendParams, Session, SignInAnonymouslyCredentials, SignInWithIdTokenCredentials, SignInWithOAuthCredentials, SignInWithPasswordCredentials, SignInWithPasswordlessCredentials, SignInWithSSO, SignOut, SignUpWithPasswordCredentials, SSOResponse, Subscription, SupportedStorage, User, UserAttributes, UserIdentity, UserResponse, VerifyOtpParams, Web3Credentials, AuthPasskeyApi, ExperimentalFeatureFlags, SignInWithPasskeyCredentials, RegisterPasskeyCredentials, AuthPasskeyRegistrationVerifyResponse, AuthPasskeyAuthenticationVerifyResponse } from './lib/types';
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-6-export default class GoTrueClient {
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-7-    private static nextInstanceID;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-8-    private instanceID;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-9-    /**
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-10-     * Namespace for the GoTrue admin methods.
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-11-     * These methods should only be used in a trusted server-side environment.
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-12-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-13-    admin: GoTrueAdminApi;
+--
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-44-    protected set jwks_cached_at(value: number);
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-45-    protected autoRefreshToken: boolean;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-46-    protected persistSession: boolean;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts:47:    protected storage: SupportedStorage;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-48-    /**
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-49-     * @experimental
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-50-     */
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts:51:    protected userStorage: SupportedStorage | null;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-52-    protected memoryStorage: {
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-53-        [key: string]: string;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-54-    } | null;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-55-    protected stateChangeEmitters: Map<string | symbol, Subscription>;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-56-    protected autoRefreshTicker: ReturnType<typeof setInterval> | null;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-57-    protected autoRefreshTickTimeout: ReturnType<typeof setTimeout> | null;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-58-    protected visibilityChangedCallback: (() => Promise<any>) | null;
+node_modules/@supabase/auth-js/dist/module/GoTrueClient.d.ts-59-    protected refreshingDeferred: Deferred<CallRefreshTokenResult> | null;
+--
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-60-    }) => boolean);
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-61-    autoRefreshToken?: boolean;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-62-    persistSession?: boolean;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts:63:    storage?: SupportedStorage;
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-64-    /**
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-65-     * Stores the user object in a separate storage location from the rest of the session data. When non-null, `storage` will only store a JSON object containing the access and refresh token and some adjacent metadata, while `userStorage` will only contain the user object under the key `storageKey + '-user'`.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-66-     *
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-67-     * When this option is set and cookie storage is used, `getSession()` and other functions that load a session from the cookie store might not return back a user. It's very important to always use `getUser()` to fetch a user object in those scenarios.
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-68-     *
+node_modules/@supabase/auth-js/dist/module/lib/types.d.ts-69-     * @experimental
+=== D: realtime postgres_changes ===
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-26- * Fluent builder for Postgres Changes `filter` strings.
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-27- *
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-28- * Each method appends a single `column=operator.value` condition. Multiple
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-29- * conditions are combined with commas, which the Realtime server applies as an
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts:30: * `AND`. Pass an instance straight to `channel.on('postgres_changes', …)` — the
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-31- * SDK serializes it to a string automatically — or call {@link build} to obtain
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-32- * the string yourself.
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-33- *
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-34- * The builder mirrors the `postgrest-js` filter API (`eq`, `neq`, `in`, `like`,
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-35- * `not`, …) for the operators that Realtime supports. Values containing reserved
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-36- * characters (`,`, `(`, `)`, `"`, `\`) — or surrounding whitespace — are
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-37- * automatically double-quoted and escaped the same way PostgREST does, so they
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-38- * survive the server's filter parser; all other values are sent verbatim.
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-39- *
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-40- * The filter is snapshotted when passed to `channel.on(...)`; mutating the
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-41- * builder afterwards does not affect an existing subscription. An empty builder
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-42- * serializes to `''`, which the server treats as "no filter".
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-43- *
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-44- * @example
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts:45: * channel.on('postgres_changes', {
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-46- *   event: '*',
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-47- *   schema: 'public',
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-48- *   table: 'users',
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-49- *   filter: postgresChangesFilter().eq('id', 1).lt('age', 30), // → 'id=eq.1,age=lt.30'
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-50- * }, (payload) => { ... })
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-51- */
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-52-export declare class RealtimePostgresFilterBuilder {
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-53-    private readonly filters;
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-54-    private add;
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-55-    /** Match rows where `column` equals `value` (`column=eq.value`). */
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-56-    eq(column: string, value: RealtimeFilterValue): this;
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-57-    /** Match rows where `column` does not equal `value` (`column=neq.value`). */
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-58-    neq(column: string, value: RealtimeFilterValue): this;
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-59-    /** Match rows where `column` is greater than `value` (`column=gt.value`). */
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-60-    gt(column: string, value: RealtimeFilterValue): this;
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-61-    /** Match rows where `column` is greater than or equal to `value` (`column=gte.value`). */
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-62-    gte(column: string, value: RealtimeFilterValue): this;
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-63-    /** Match rows where `column` is less than `value` (`column=lt.value`). */
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-64-    lt(column: string, value: RealtimeFilterValue): this;
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-65-    /** Match rows where `column` is less than or equal to `value` (`column=lte.value`). */
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-66-    lte(column: string, value: RealtimeFilterValue): this;
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-67-    /**
+--
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-120- *
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-121- * @example
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-122- * import { postgresChangesFilter } from '@supabase/realtime-js'
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-123- *
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts:124: * channel.on('postgres_changes', {
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-125- *   event: 'UPDATE',
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-126- *   schema: 'public',
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-127- *   table: 'orders',
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-128- *   filter: postgresChangesFilter().gt('amount', 100).eq('status', 'open'),
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-129- * }, (payload) => { ... })
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-130- */
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-131-export declare const postgresChangesFilter: () => RealtimePostgresFilterBuilder;
+node_modules/@supabase/realtime-js/dist/module/RealtimePostgresFilterBuilder.d.ts-132-//# sourceMappingURL=RealtimePostgresFilterBuilder.d.ts.map
+--
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-53-         */
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-54-        private?: boolean;
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-55-        /**
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-56-         * By default, `subscribe()` reports `SUBSCRIBED` as soon as the channel itself has joined,
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts:57:         * which can happen before the server has actually established the `postgres_changes`
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-58-         * subscription (e.g. before the replication slot is streaming). Set `wait: true` to instead
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts:59:         * hold the `SUBSCRIBED` callback until the server confirms the postgres_changes subscription
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-60-         * is active.
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-61-         *
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-62-         * If the subscription cannot be established, the server rejects the join and `subscribe()`
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-63-         * reports `CHANNEL_ERROR` with the server's reason (e.g.
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-64-         * `PostgresChangesSubscribeTimeout: ...` when the wait ran out, or
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-65-         * `RealtimeDisabledForConfiguration: ...` when the table is not enabled for Realtime).
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-66-         *
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts:67:         * Has no effect on a channel with no `postgres_changes` bindings.
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-68-         *
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-69-         * Setting `wait: true` automatically extends the channel's join timeout so it outlasts the
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-70-         * server's held reply, so you don't need to pass a larger `timeout` to `subscribe()` yourself.
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-71-         * As a side effect of how Phoenix tracks the join timeout, other pushes on the channel that
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-72-         * do not pass an explicit timeout inherit the extended value too.
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-73-         */
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts:74:        postgres_changes_options?: {
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-75-            wait?: boolean;
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-76-            /**
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts:77:             * Milliseconds the server should wait for postgres_changes subscription confirmation when
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-78-             * `wait` is `true`. Defaults to 15000, and the server clamps it to its own configured
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-79-             * maximum (20s by default), so asking for more waits less.
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-80-             */
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-81-            timeout?: number;
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-82-        };
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-83-    };
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-84-};
+node_modules/@supabase/realtime-js/dist/module/RealtimeChannel.d.ts-85-type RealtimeChangesPayloadBase = {
+=== E: storage methods ===
+=== F: demo-gate impact ===
+src/components/shell/DemoBanner.tsx
+src/features/assistance/hooks/use-assistance-applications.ts
+src/features/assistance/hooks/use-assistance-query.ts
+src/features/assistance/screens/ApplicationDetailScreen.tsx
+src/features/assistance/screens/MyApplicationsScreen.tsx
+src/features/assistance/screens/ProgramIntroScreen.tsx
+src/features/auth/components/AuthScaffold.tsx
+src/features/dev/demo-seed.ts
+src/features/dev/DevAssistanceScreen.tsx
+src/features/dev/DevFinanceScreen.tsx
+src/features/dev/DevJobsScreen.tsx
+src/features/dev/DevPartnersScreen.tsx
+src/features/dev/DevSoukScreen.tsx
+src/features/dev/IntegrationsScreen.tsx
+src/features/dev/use-demo-seed.ts
+src/features/finance/components/FinanceScaffold.tsx
+src/features/finance/hooks/use-beneficiary-disbursements.ts
+src/features/finance/hooks/use-donor.ts
+src/features/finance/hooks/use-impact-report.ts
+src/features/finance/hooks/use-program-catalog.ts
+src/features/home/components/HomeHeader.tsx
+src/features/home/HomeScreen.tsx
+src/features/home/hooks/use-home-section.ts
+src/features/impact/components/ImpactScaffold.tsx
+src/features/impact/hooks/use-impact.ts
+src/features/impact/hooks/use-success-stories.ts
+src/features/initiatives/components/InitiativeScaffold.tsx
+src/features/initiatives/hooks/use-charter.ts
+src/features/jobs/components/JobScaffold.tsx
+src/features/jobs/hooks/use-job-applicants.ts
+src/features/jobs/hooks/use-job-application.ts
+src/features/jobs/hooks/use-job-browser.ts
+src/features/jobs/hooks/use-job-detail.ts
+src/features/jobs/hooks/use-saved-jobs.ts
+src/features/jobs/screens/JobBrowserScreen.tsx
+src/features/learn/components/LearnScaffold.tsx
+src/features/learn/hooks/use-articles.ts
+src/features/learn/hooks/use-article.ts
+src/features/learn/screens/ArticleListScreen.tsx
+src/features/notifications/components/NotificationEventsHost.tsx
+src/features/notifications/components/NotificationScaffold.tsx
+src/features/notifications/hooks/use-notifications.ts
+src/features/partners/components/PartnerScaffold.tsx
+src/features/partners/hooks/use-ambassador.ts
+src/features/partners/hooks/use-my-partner.ts
+src/features/partners/hooks/use-offer-detail.ts
+src/features/partners/hooks/use-partner-browser.ts
+src/features/partners/hooks/use-partner-profile.ts
+src/features/partners/hooks/use-saved-offers.ts
+src/features/partners/screens/PartnerBrowserScreen.tsx
+src/features/search/hooks/use-unified-search.ts
+src/features/search/screens/UnifiedSearchScreen.tsx
+src/features/souk/components/SoukScaffold.tsx
+src/features/souk/hooks/use-souk-browser.ts
+src/features/souk/hooks/use-souk-coordination.ts
+src/features/souk/hooks/use-souk-handover.ts
+src/features/souk/hooks/use-souk-inbox.ts
+src/features/souk/hooks/use-souk-item.ts
+src/features/souk/hooks/use-souk-mine.ts
+src/features/souk/screens/SoukBrowserScreen.tsx
+src/features/tools/budget/hooks/use-budget-plans.ts
+src/features/tools/budget/hooks/use-budget-plan.ts
+src/features/tools/budget/hooks/use-plan-compare.ts
+src/features/tools/components/ToolsScaffold.tsx
+src/features/tools/guide/hooks/use-checklists.ts
+src/features/volunteers/components/VolunteerScaffold.tsx
+src/features/volunteers/hooks/use-task-board.ts
+src/features/volunteers/hooks/use-volunteer-profile.ts
+src/features/volunteers/hooks/use-volunteer-task.ts
+src/features/volunteers/screens/TaskBoardScreen.tsx
+src/features/weddings/components/WeddingScaffold.tsx
+src/features/weddings/hooks/use-wedding-budget.ts
+src/features/weddings/hooks/use-wedding-chat.ts
+src/features/weddings/hooks/use-wedding-countdown.ts
+src/features/weddings/hooks/use-wedding-discovery.ts
+src/features/weddings/hooks/use-wedding-group.ts
+src/features/weddings/hooks/use-wedding-membership.ts
+src/features/weddings/hooks/use-wedding-polls.ts
+src/features/weddings/hooks/use-wedding-services.ts
+src/features/weddings/screens/WeddingDiscoveryScreen.tsx
+src/providers/container.ts
+src/repositories/container.ts
+82
+=== G: all repository contracts ===
+ambassador.ts
+application.ts
+audit.ts
+budget-plan.ts
+checklist.ts
+content.ts
+disbursement.ts
+donation.ts
+index.ts
+initiative.ts
+job-application.ts
+job-engagement.ts
+job.ts
+learn-engagement.ts
+notification.ts
+offer-report.ts
+offer.ts
+partner-engagement.ts
+partner.ts
+partner-verification.ts
+profile.ts
+program.ts
+search.ts
+settings.ts
+souk-chat.ts
+souk-report.ts
+souk-request.ts
+souk.ts
+volunteer-task.ts
+volunteer.ts
+wedding-budget.ts
+wedding-chat.ts
+wedding-group.ts
+wedding-poll.ts
+wedding.ts
+=== H: all contract harness files ===
+append-only.contract.ts
+application.contract.ts
+crud.contract.ts
+profile.contract.ts
+program.contract.ts
+=== I: adapters/providers trees ===
+src/adapters:
+README.md
+
+src/providers:
+adapters
+container.ts
+contracts
+index.ts
+mock
+not-connected
+react.tsx
+README.md
+registry.ts
+__tests__
+types.ts
+=== J: backend pinned tag ===
+=== K: backend trees ===
+supabase/functions:
+assign-role
+deno.json
+invite-staff
+_shared
+verify-audit-chain
+
+supabase/migrations:
+0001_extensions.sql
+0002_enums.sql
+0003_local_enums.sql
+0004_identity_tables.sql
+0005_governance_tables.sql
+0006_audit_settings_tables.sql
+0007_private_functions.sql
+0008_rls_enable.sql
+0009_policies.sql
+0010_grants.sql
+0011_audit_chain.sql
+0012_sod_triggers.sql
+0013_views.sql
+0014_invitation_ttl_policy.sql
+0015_audit_chain_verify.sql
+0016_audit_payload_grant.sql
+
+supabase/tests:
+0000_pgtap_setup.sql
+0001_rls_enabled.sql
+0002_grants_matrix.sql
+0003_aal1_rejected.sql
+0004_enums_match_contracts.sql
+0005_per_role_visibility.sql
+0006_sod_enforced.sql
+0007_no_self_grant.sql
+0008_assignments_readable.sql
+0009_audit_immutable.sql
+0010_chain_integrity.sql
+0011_chain_no_fork.sql
+0012_seed_guard.sql
+0013_allowed_write_returns.sql
+0014_invitation_ttl_policy.sql
