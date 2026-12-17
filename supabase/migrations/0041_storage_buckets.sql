@@ -34,5 +34,8 @@ create policy azib_owner_delete on storage.objects
 -- Public avatars only. No PII may appear in the object name (enforced by the
 -- upload boundary in the app; the bucket carries no identity in its path).
 create policy azib_public_avatar_read on storage.objects
-  as permissive for select to anon, authenticated
-  using (bucket_id = 'avatars-public-optional');
+as permissive for select to anon, authenticated
+using (bucket_id = 'avatars-public-optional');
+
+grant usage on schema storage to authenticated;
+grant insert, select, delete on storage.objects to authenticated;
