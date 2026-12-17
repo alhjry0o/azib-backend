@@ -43,6 +43,12 @@ jobs:
         run: node scripts/generate-layer1-enums.mjs .contracts
       - name: Generate layer-1 part-2 enums and privacy threshold
         run: node scripts/generate-layer1-part2.mjs .contracts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: layer1-generated-migrations
+          path: |
+            supabase/migrations/0027_privacy_threshold.sql
+            supabase/migrations/0028_layer1_domain_enums.sql
       - name: Stop any leftover local stack
         run: supabase stop || true
       - name: Start the local stack
