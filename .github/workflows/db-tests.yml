@@ -39,6 +39,10 @@ jobs:
             supabase/functions/verify-audit-chain/index.ts
       - name: Generate enums and catalog seed
         run: node scripts/generate-seed.mjs .contracts
+      - name: Generate layer-1 enums
+        run: node scripts/generate-layer1-enums.mjs .contracts
+      - name: Generate layer-1 part-2 enums and privacy threshold
+        run: node scripts/generate-layer1-part2.mjs .contracts
       - name: Stop any leftover local stack
         run: supabase stop || true
       - name: Start the local stack
