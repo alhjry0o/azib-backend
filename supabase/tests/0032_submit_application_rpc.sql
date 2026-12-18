@@ -1,6 +1,6 @@
 create extension if not exists pgtap with schema extensions;
 begin;
-select plan(6);
+select plan(7);
 
 select tests.make_user() as applicant \gset
 select tests.make_program() as program \gset
@@ -37,20 +37,30 @@ select is(
     where a.applicant_id = :'applicant'),
   1, 'the document was written in the same transaction'
 );
-select is(
-  (select count(*)::int from public.eligibility_assessments e
-     join public.assistance_applications a on a.id = e.application_id
-    where a.applicant_id = :'applicant'),
-  1, 'the advisory assessment was written and stays unreadable to the client'
-);
 
+-- The advisory table is GRANT-DENIED to authenticated (0023), so Postgres
+-- raises 42501 BEFORE any policy runs. A count/is_empty assertion is the wrong
+-- mechanism here (ADR-0009). The DENIAL is proven with throws_ok, and the
+-- WRITE is proven separately below under a role that holds the grant.
+-- Do NOT grant SELECT to authenticated: that would break scoreVisibility.
 select throws_ok(
-  format($f$ select public.submit_application(%L::uuid, 999999999::bigint, null,
-    '{"declarations":{}}'::jsonb, '[]'::jsonb, null, '[]'::jsonb, 'draft-1') $f$, :'program'),
-  '22023', 'AMOUNT_OUT_OF_RANGE',
-  'an amount outside the program window is refused'
+$$ select * from public.eligibility_assessments $$,
+'42501', null,
+'the applicant holds no grant on the advisory evaluation'
 );
-
+select throws_ok(
+format($f$ select public.submit_application(%L::uuid, 999999999::bigint, null,
+'{"declarations":{}}'::jsonb, '[]'::jsonb, null, '[]'::jsonb, 'draft-1') $f$, :'program'),
+'22023', 'AMOUNT_OUT_OF_RANGE',
+'an amount outside the program window is refused'
+);
 select tests.as_superuser();
+-- Written in the SAME transaction by the SECURITY DEFINER RPC.
+select is(
+(select count(*)::int from public.eligibility_assessments e
+join public.assistance_applications a on a.id = e.application_id
+where a.applicant_id = :'applicant'),
+1, 'the advisory assessment was written in the same transaction'
+);
 select * from finish();
 rollback;
