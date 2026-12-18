@@ -1,0 +1,1799 @@
+===============================================
+### FILE: AGENT_RULES.md
+===============================================
+
+```
+# AGENT_RULES — قواعد الحوكمة الإلزامية لمستودع «azib-backend»
+
+> **مستودع عام.** لا سر ولا مفتاح ولا بيانات شخصية حقيقية في أي ملف أو سجل.
+> أي تعديل على هذا الملف يتطلب موافقة صريحة من المالك ويُوثَّق في `docs/DECISIONS.md`.
+
+---
+
+## 0) تعريف HRD
+
+**المستودع:** `azib-backend` — طبقة Supabase المشتركة بين `azib-admin` و`azib-mobile`.
+**يملك:** Schema · المهاجرات · RLS · Edge Functions · التحقق النهائي · سجل التدقيق.
+**لا يملك:** أي واجهة · أي منطق عرض · أي تعريف محلي للحالات.
+
+### 0.1 المستودعات الأربعة
+
+| المستودع | يملك | لا يملك |
+|---|---|---|
+| **azib-backend** | Schema · RLS · Edge · التدقيق | واجهة · منطق عرض |
+| **azib-contracts** | الأنواع والحالات والآلات النقية والمخططات | IO · React · وصول قاعدة |
+| **azib-admin** | واجهة الويب الإدارية | قواعد الأهلية · تعريف الحالات · أسرار |
+| **azib-mobile** | تطبيق المستفيد/المتبرع/الشريك/المتطوع | لوحة الموظفين |
+
+**الاتجاه:** admin وmobile يستهلكان contracts؛ **backend يفرض**. لا يستورد أي مستودع من admin.
+
+### 0.2 الطبقات الثلاث (حدود صارمة)
+
+| الطبقة | النطاق | المالك | المرحلة |
+|---|---|---|---|
+| **0** | الموظفون · الأدوار · الصلاحيات · MFA · التدقيق · الإعدادات | azib-backend | **AD09 (هنا)** |
+| **1** | جداول الموبايل (طلبات/تمويل/أعراس/شركاء/سوق/وظائف/تطوع/محتوى) | azib-mobile | **P18 المعدّل** |
+| **2** | جداول الإدارة (لجان/تصويت/موردون/عقود/تصدير/تذاكر) | azib-backend | **AD25** |
+
+**قاعدة حاسمة:** **AD09 لا ينشئ أي جدول تطبيق.** 13 جدولاً فقط (§0.5). أي جدول خارجها انحراف يُرفض.
+
+### 0.3 المبادئ الحاكمة
+
+- **Server-Authoritative:** الصلاحيات في القاعدة وEdge. إخفاء زر ليس ضابطاً.
+- **Non-Custodial:** لا محفظة ولا Escrow ولا تحويل داخلي. لا مال حقيقي.
+- **الخصوصية:** أقل ظهور افتراضي؛ لا IP ولا User-Agent خام — بصمات فقط.
+- **المراجعة البشرية:** لا قرار آلي نهائي؛ التقييم استشاري.
+- **Maker ≠ Checker** و**COI** مفروضان في القاعدة، **ولا مسار تجاوز** حتى لـ`super_admin` أو جلسة مرفوعة.
+- **سجل التدقيق إلحاق فقط:** لا تعديل ولا حذف ولا truncate من أي دور.
+- **لا حذف نهائي للمهم:** أرشفة/إبطال بسبب مُسجَّل.
+
+### 0.4 الأدوار والوحدات
+
+**12 دوراً** و**17 وحدة** و**10 صلاحيات حساسة مستقلة** — **مصدرها `azib-contracts` حصراً** (`permissions/catalog`, `permissions/roles`). **لا تُعاد كتابتها هنا.**
+
+### 0.5 جداول الطبقة 0 (13)
+
+`staff_profiles` · `roles` · `permissions` · `role_permissions` · `staff_role_assignments` · `access_grants` · `sod_rules` · `staff_invitations` · `login_events` · `audit_logs` · `audit_anchors` · `system_settings` · `policy_versions`.
+
+### 0.6 المكدس
+
+Supabase (Postgres + GoTrue + PostgREST + Edge/Deno) · مهاجرات SQL · pgTAP · Deno Edge Functions · `zod` عبر `npm:` · عقود مستهلكة كـ**vendor مصغّر** (ADR-0003).
+
+---
+
+## 1) قواعد التنفيذ الإلزامية
+
+| # | القاعدة | التطبيق |
+|---|---|---|
+| 1 | **لا كود وهمي** | كل دالة/مهاجرة تعمل أو تُعلن Not Connected بصدق. |
+| 2 | **لا بيانات حقيقية في Demo** | كل بذرة `data_origin='demo'` ومحروسة من الإنتاج. |
+| 3 | **لا أسرار** | لا مفتاح في المستودع ولا الوثائق ولا السجلات. |
+| 4 | **لا Service Role في العميل** | المفتاح الخدمي في Edge/Secrets فقط. |
+| 5 | **لا اعتماد على الواجهة** | كل عملية محمية مفروضة بـRLS/Edge. |
+| 6 | **لا مال حقيقي** | لا تحصيل ولا تحويل ولا إيصال رسمي. |
+| 7 | **لا قرار آلي نهائي** | الأسباب بشرية ومُسجَّلة. |
+| 8 | **لا تجاوز COI** | الفحص في القاعدة قبل أي كتابة. |
+| 9 | **لا حذف للتدقيق** | لا زر ولا سياسة ولا منح يسمح بذلك. |
+| 10 | **لا أزرار/مسارات غير عاملة** | كل مسار Edge ينفّذ أو يرفض بسبب معلن. |
+| 11 | **لا خدمة مدفوعة شرطاً** | المسار الأساسي على الطبقة المجانية/المحلية. **Phone MFA مدفوع ⇒ لا يُستخدم.** |
+| 12 | **لا بطاقة بنكية** | لا PCI scope. |
+| 13 | **لا مكتبة غير موثوقة** | كل تبعية مُتحقّقة ومُسجَّلة في ADR. |
+| 14 | **لا تضحية بالأمان للسرعة** | لا تعطيل RLS ولا تسريب مفتاح ولا `continue-on-error`. |
+| 15 | **لا تضحية بالوضوح للمؤثرات** | لا يوجد UI هنا؛ الوضوح في الأسماء والسجلات. |
+| 16 | **لا ادعاء نجاح غير مُشغَّل** | النتائج يجلبها المالك من CI. |
+
+### 1.1 🔴 التصحيحات الأمنية الخمسة الملزمة
+
+| # | التصحيح | السبب |
+|---|---|---|
+| **أ** | سياسة `aal2` **`AS RESTRICTIVE`** | Permissive تُدمَج بـ`OR` ⇒ **لا تفرض** aal2. |
+| **ب** | `has_permission`/`has_role` في سكيما **`private` غير مكشوفة** + `SECURITY DEFINER` + `SET search_path = ''` + أسماء مؤهّلة + `revoke execute from public` + منح صريح | منع اختطاف `search_path` ومنع النداء العام. |
+| **ج** | `revoke all on table … from anon, authenticated` **ثم** منح ما يلزم + **اختبار منح** بجانب اختبار «لا جدول بلا RLS» | **السياسات لا تُلغي المنح**؛ بلا revoke يبقى المنح العام سارياً. |
+| **د** | **لا `FORCE ROW LEVEL SECURITY` على `staff_role_assignments`** + اختبار يثبت أن قراءتها كدور staff **تكتمل** | FORCE يُخضع دالة DEFINER للسياسة ⇒ **دورة `42P17`**. |
+| **هـ** | سلسلة الهاش: `UNIQUE(prev_hash)` + `pg_advisory_xact_lock` داخل الـtrigger + تكوين بـ**64 صفراً** + `REVOKE UPDATE/DELETE/TRUNCATE` + trigger يمنع الثلاثة + **اختبار تزامن لا يُنتج تفرّعاً** | بلا قفل وقيد تُنتج الكتابة المتزامنة تفرّعاً صامتاً. |
+
+### 1.2 قواعد مكمّلة
+
+- **أي VIEW لاحقاً بـ`security_invoker = true`** — منظور يرث صلاحيات المستدعي لا مالكه.
+- **`invite-staff` يستعمل المفتاح الخدمي بلا تمرير JWT المستخدم** — وإلا جرى تحت RLS المستخدم وفشل الإنشاء.
+- **`pgtap` يُنشئه مُشغّل الاختبارات فقط** — لا مهاجرة إنتاج.
+- **لا تعديل لمهاجرة منفَّذة** — مهاجرة جديدة دائماً.
+- **مهاجرات صغيرة قابلة للتتبع**، كل واحدة غرض واحد.
+- **لا حالة عامة متغيرة** في Edge؛ ولا تخزين سرّي في الكود.
+- **ملفات ≤300 سطر**؛ التجاوز يستلزم تفكيكاً أو تبريراً.
+
+---
+
+## 2) حلقة العمل
+
+```
+اقرأ ← خطّط ← نفّذ ← اختبر ← حدّث ← تقرير صادق
+```
+
+**سقف 3 أجزاء لكل مرحلة.** أي نقص **يُعلن بنداً مفتوحاً في نفس الرد**، لا جزءاً رابعاً.
+**في ADXX.0 تُطلب كل الملفات التي ستُمسّ فعلاً**، وعلى المالك مطابقة القائمتين قبل الاعتماد.
+
+---
+
+## 3) بيئة التنفيذ
+
+- الوكيل **لا يملك** وصولاً للمستودع ولا تشغيلاً ولا Git ولا تصفحاً.
+- **المالك حلقة الوصل:** ينسخ، ويشغّل، ويلصق النتائج.
+- ملف غير مُرسَل ⇒ **يُطلب بالاسم** ولا يُخمَّن.
+- واجهة غير متحققة ⇒ **تُعلن صراحةً** ويُطلب مقتطف رسمي.
+- **فصل الكود عن التوثيق:** رد الكود بلا وثائق؛ رد التوثيق بعد CI أخضر.
+
+---
+
+## 4) ملفات الحوكمة
+
+| الملف | الغرض |
+|---|---|
+| `AGENT_RULES.md` | هذا الملف. |
+| `PROJECT_CONTEXT.md` | الحالة والإصدارات والخطوة التالية. |
+| `DEVELOPMENT_PROGRESS.md` | حالة الأجزاء والمراحل المتشابكة. |
+| `docs/DECISIONS.md` | سجل ADR. |
+| `docs/DATABASE_SCHEMA.md` | ERD + الجداول + السياسات + المنح + السلسلة. |
+| `docs/SUPABASE_PROJECT_SETUP.md` | دليل الإنشاء اليدوي (توثيق فقط في AD09). |
+
+---
+
+## 5) Definition of Done
+
+- [ ] الملفات أُنشئت كاملة، ولا كود خارج نطاق الجزء.
+- [ ] الفحوص نُفِّذت **فعلياً** في CI ونتائجها مسجَّلة من المالك.
+- [ ] **كل جدول RLS** + **اختبار منح** + **اختبار aal1 مرفوض**.
+- [ ] لا أسرار · لا `service_role` في العميل · لا `FORCE` على `staff_role_assignments`.
+- [ ] التدقيق إلحاق فقط ومُختبَر بالتزامن.
+- [ ] `PROJECT_CONTEXT.md` و`DEVELOPMENT_PROGRESS.md` محدَّثان.
+- [ ] أي قرار معماري في `docs/DECISIONS.md`.
+- [ ] أي قرار بشري مطلوب مُعلَن ولم يُخترع.
+
+---
+
+## 6) قائمة تحقق AD09.1 (هذه المرحلة)
+
+- [x] `AGENT_RULES.md` يحوي HRD + الطبقات + القواعد + **التصحيحات الخمسة**.
+- [x] `PROJECT_CONTEXT.md` بتسعة أقسام وإصدارات **من الـscan فقط**.
+- [x] `DEVELOPMENT_PROGRESS.md` بالأجزاء والمراحل المتشابكة.
+- [x] `docs/DECISIONS.md` بتسع ADRs.
+- [x] `docs/DATABASE_SCHEMA.md` بـERD و13 جدولاً والسياسات والمنح والسلسلة.
+- [x] `docs/SUPABASE_PROJECT_SETUP.md` توثيق فقط — **لا مشروع سحابي في AD09**.
+- [x] `README.md`.
+- [x] **لا `config.toml` ولا مهاجرات ولا دوال ولا اختبارات ولا CI.**
+- [ ] تأكيد المالك بوجود الملفات وأقسامها.
+```
+
+===============================================
+### FILE: PROJECT_CONTEXT.md
+===============================================
+
+```
+# PROJECT_CONTEXT — السياق الدائم لمستودع azib-backend
+
+> يُقرأ في بداية كل مرحلة ويُحدَّث في نهايتها قبل إعلانها Done.
+> **مستودع عام:** لا أسرار ولا بيانات شخصية حقيقية.
+
+آخر تحديث: **AD09 — Backend Foundation (مغلقة رسمياً — 2026-12-17).**
+CI أخضر بالكامل بتقرير المالك: **16 مهاجرة (0001–0016)** · **pgTAP: Files=15 · Tests=53 · Result: PASS** · **`deno check` للدوال الثلاث أخضر** · **حارس `contracts-vendor`: 10 وحدات + manifest سليم** · **`supabase gen types typescript --local` أُنتج ورُفع artifact** · **workflow واحد** · **لا مفاتيح في السجلات**.
+**بوابات G1–G5 مغلقة**؛ **G6** تُغلق بعد دمج هذا التوثيق ووضع المالك وسم `gate-G6`.
+**قيد صادق:** **لا مشروع Supabase سحابي** — التحقق على الـstack المحلي في CI، والإنشاء مؤجّل إلى **AD26/AD31**.
+**قيد صادق:** **الدوال الثلاث لم تُستدعَ HTTPياً بعد** — typecheck فقط؛ اختبار runtime في AD25/AD26.
+
+---
+
+## 1) القرارات التقنية
+
+| القرار | القيمة المعتمدة | الحالة | المرجع |
+|---|---|---|---|
+| ملكية الطبقة | Schema · المهاجرات · RLS · Edge · التدقيق هنا فقط | مُعتمد | ADR-0001 |
+| **نطاق AD09** | **الطبقة 0 فقط — 13 جدولاً · صفر جدول تطبيق** | مُعتمد | ADR-0002 |
+| استهلاك العقود | **vendor مصغّر 10 وحدات + checksum** · مولّد يقرأ clone شقيقاً · **لا اعتماد Git** | مُعتمد | ADR-0003 |
+| **aal2** | سياسة **`AS RESTRICTIVE`** على كل جدول · `(select auth.jwt()->>'aal') = 'aal2'` | مُعتمد | ADR-0004 |
+| دوال الصلاحية | سكيما **`private` غير مكشوفة** · `SECURITY DEFINER` · `SET search_path = ''` · أسماء مؤهّلة | مُعتمد | ADR-0004 |
+| تفويض Edge | **عميلان في `invite-staff`** · مناظير `my_*` بـ`security_invoker = true` | مُعتمد | ADR-0004 |
+| المنح | **revoke ثم منح صريح** · `anon` صفر منح · **`staff_profiles` SELECT فقط** · اختبار منح | مُعتمد | ADR-0005 |
+| **FORCE RLS** | **ممنوع على `staff_role_assignments`** (دورة `42P17`) | مُعتمد | ADR-0006 |
+| سلسلة التدقيق | `UNIQUE(prev_hash)` + قفل استشاري + 64 صفراً + REVOKE + trigger · **دالة حمولة واحدة مشتركة** | مُعتمد | ADR-0007 |
+| حارس البذر | داخل SQL · **fail-closed** · idempotent · صف `environment` لا تُنشئه مهاجرة | مُعتمد | ADR-0008 |
+| التهيئة | **`config.jsonc`** (CLI 3.6.0) · `auto_expose_new_tables=false` · `db.seed.enabled=false` · TOTP مفعّل صراحةً | مُعتمد | ADR-0008 |
+| مشروع سحابي | **لا مشروع في AD09** · stack محلي في CI · الإنشاء في AD26/AD31 | مُعتمد | ADR-0008 |
+| قياس pgTAP | `is_empty` للمنع بـusing · `throws_ok('42501')` للمنح/check · **`returning` لا `lives_ok`** | مُعتمد | ADR-0009 |
+| **مدة الدعوة** | **7 أيام كسياسة خادم قابلة للتغيير** · trigger يتجاوز قيمة العميل | مُعتمد | **ADR-0010** |
+| **CI** | **workflow واحد** · `cancel-in-progress` · `deno check` قبل Docker · **عمر تبعية Deno محترم** | مُعتمد | **ADR-0011** |
+| **حاضنة pgTAP** | سكيما `tests` + منح · **توكيدات TAP عليا لا داخل `DO`** · البذر قبل pgTAP | مُعتمد | **ADR-0012** |
+| **منح دوال جديدة** | **بمهاجرة جديدة (0016)** — لا تعديل لمهاجرة منفَّذة | مُعتمد | **ADR-0013** |
+| MFA | **TOTP فقط** (مجاني) · Phone MFA مدفوع ⇒ غير مستخدم | مُعتمد | HRD §1 #11 |
+| pgtap | يُنشئه مُشغّل الاختبارات — **لا مهاجرة إنتاج** | مُعتمد | ADR-0009 |
+
+### 1.1 الحقائق المتحققة من التوثيق الرسمي (بتحقق المالك)
+
+| الحقيقة | القيمة |
+|---|---|
+| `aal` | **`aal1` / `aal2` فقط** · claim مطلوب · القراءة `(select auth.jwt()->>'aal')` |
+| نوع السياسة | **`AS RESTRICTIVE` إلزامي** — Permissive تُدمَج بـ`OR` ولا تفرض aal2 |
+| TOTP | مجاني ومُمكَّن على كل المشاريع افتراضياً · **Phone MFA مدفوع** |
+| واجهات MFA | `mfa.enroll` · `mfa.challenge` · `mfa.verify` · `mfa.getAuthenticatorAssuranceLevel` |
+| **`config`** | **`[auth.mfa.totp] enroll_enabled/verify_enabled` افتراضهما `false`** ⇒ تفعيلهما صراحةً إلزامي وإلا **aal2 غير قابل للوصول** |
+| `[auth.mfa]` | `max_enrolled_factors` افتراضه **10** |
+| pgTAP | `supabase test db` · حد أدنى CLI **v1.11.4** · `supabase/tests/*.sql` · `create extension pgtap with schema extensions` |
+| Deno | التبعيات بـ`npm:` أو `jsr:` |
+| **Admin API** | **`generateLink({ type:'invite', email, options? })`** يُنشئ المستخدم · **لا يرسل بريداً** · يُعيد `properties.hashed_token` · `options` متداخلة (`data`/`redirectTo`) |
+| `inviteUserByEmail` | **مرفوض** — يرسل بريداً ولا يُعيد رمزاً ⇒ يستلزم اختراع `token_hash` |
+| **CLI 3.6.0** | **يولّد `config.jsonc` لا `config.toml`** |
+| `db reset` | `--no-seed` · `--sql-paths` (قابل للتكرار، نسبي إلى `supabase/`، يفرض البذر) |
+
+### 1.2 Enums — مولّدة لا مكتوبة
+
+**من contracts (يقارنها pgTAP حرفياً):** `admin_role` (12) · `module_key` (17) · `sod_action` (4) · `sod_rule_kind` (5) · `data_origin` (2).
+**محلية معلَنة (بنيوية لا سياسة):** `staff_status` · `invitation_status` · `access_grant_status` · `policy_version_status` · `login_event_outcome`.
+
+---
+
+## 2) إصدارات الأدوات
+
+> **المصدر: `ad09-scan.txt` (تشغيل فعلي) + `db-tests.yml` + `package.json` المرفق للعقود.** لا رقم من الذاكرة.
+
+| الأداة | الإصدار | مصدر التحقق |
+|---|---|---|
+| Node.js | **v26.14.0** | `ad09-scan.txt §A` |
+| npm | **12.2.3** | `ad09-scan.txt §A` |
+| Docker | موجود (`/usr/bin/docker`) | `ad09-scan.txt §A` |
+| **Supabase CLI** | **3.6.0** — مثبّت دقيقاً في CI، **لا `latest`** | `ad09-scan.txt §B` + `db-tests.yml` |
+| **Deno (CI)** | **`v2.x`** (`denoland/setup-deno@v2`) | `db-tests.yml` |
+| zod (Edge عبر `npm:`) | **4.6.7** | `ad09-scan.txt §C` |
+| `@supabase/supabase-js` (Edge عبر `npm:`) | **2.120.1** | `.d.ts` للحزمة المثبتة (تحقق المالك) |
+| azib-contracts | **v0.1.0** · SHA `72ba151e8c96fe8d87c5b757af6ebe2870ef2e54` | `ad09-scan.txt §C` |
+| **Postgres** | **17.12.0.006** | صورة `supabase/postgres` في سجل CI · `config.jsonc: major_version=17` |
+| **GoTrue** | **v2.199.0** | صورة `supabase/gotrue` في سجل CI |
+| **PostgREST** | **v16.7** | صورة `supabase/postgrest` في سجل CI |
+| **Edge runtime** | **v1.81.0** | صورة `supabase/edge-runtime` في سجل CI |
+| **pg_prove** | **3.36** | صورة `supabase/pg_prove` في سجل `supabase test db` |
+| pgTAP | يُثبّته الـstack كامتداد | الإصدار يُقرأ من `select extversion` عند الحاجة |
+
+> **PG17 مؤكَّد ⇒ `security_invoker = true` مدعوم** (يتطلب PG15+). بند AD09.2 المفتوح بذلك **مُغلق بالأدلة**.
+> **إصدار امتداد `pgtap` نفسه** ما زال غير مقروء — يُقرأ بـ`select extversion from pg_extension where extname='pgtap'` عند الحاجة. **لا رقم مخترع.** 
+
+**لا `package.json` في هذا المستودع.** المولّد والحارس سكربتات Node بلا تبعيات خارجية؛ وEdge يستورد عبر خريطة استيراد Deno.
+
+---
+
+## 3) بنية المجلدات (الفعلية بعد AD09)
+
+```
+azib-backend/
+├─ AGENT_RULES.md · PROJECT_CONTEXT.md · DEVELOPMENT_PROGRESS.md · README.md
+├─ .gitignore · .nvmrc · .env.example          # عام فقط
+├─ docs/ DECISIONS · DATABASE_SCHEMA · SUPABASE_PROJECT_SETUP
+├─ supabase/
+│  ├─ config.jsonc                           # CLI 3.6.0 · TOTP مفعّل · private غير مكشوفة
+│  ├─ migrations/0001…0016.sql               # 16 مهاجرة · لا تعديل لمنفَّذة
+│  │   0001 extensions + private schema
+│  │   0002 enums (مولَّدة) · 0003 local enums
+│  │   0004 identity (6) · 0005 governance (3) · 0006 audit+settings (4)
+│  │   0007 private functions · 0008 RLS + aal2 · 0009 policies · 0010 grants
+│  │   0011 audit chain · 0012 SoD triggers · 0013 views (security_invoker)
+│  │   0014 invitation TTL policy · 0015 audit payload + verify
+│  │   0016 EXECUTE grant on private.audit_chain_payload
+│  ├─ seed.sql                               # مولَّد · fail-closed · idempotent
+│  ├─ ci/environment.sql                     # bootstrap محلي/CI — ليس مهاجرة
+│  ├─ functions/
+│  │   ├─ deno.json                          # zod 4.6.7 · supabase-js 2.120.1
+│  │   ├─ _shared/{contracts,schemas,clients,http,authorize}.ts
+│  │   └─ invite-staff/ · assign-role/ · verify-audit-chain/
+│  └─ tests/0000…0014_*.sql                  # 15 ملف pgTAP · 53 توكيداً
+├─ contracts-vendor/                         # 10 وحدات + manifest.json · مولَّد · لا تحرير يدوي
+├─ scripts/{sync-contracts,check-contracts-vendor,generate-seed}.mjs
+├─ build/database.types.ts                   # artifact في CI (غير ملتزَم)
+└─ .github/workflows/db-tests.yml            # workflow واحد
+```
+
+**قواعد ثابتة:** كل استيراد داخل `contracts-vendor` نسبي · الخارجي المسموح `zod`/`vitest` فقط · **لا React/DOM/Supabase في الحزمة** · **لا حالة عامة متغيرة** · `private` غير مكشوفة · كل VIEW بـ`security_invoker = true`.
+
+---
+
+## 4) الوظائف المكتملة
+
+| # | الوظيفة | الجزء | ملاحظات |
+|---|---|---|---|
+| 1 | **7 ملفات حوكمة وتصميم** بمحتوى فعلي | AD09.1 | حوكمة + ERD + دليل إنشاء · 9 ADRs. |
+| 2 | **تثبيت حدود الطبقات الثلاث** | AD09.1 | 13 جدولاً · صفر جدول تطبيق. |
+| 3 | **`config.jsonc` من `supabase init`** | AD09.2 | `auto_expose_new_tables=false` · `db.seed.enabled=false` · **TOTP مفعّل صراحةً**. |
+| 4 | **16 مهاجرة** | AD09.2/3 | امتدادات · enums مولَّدة · 13 جدولاً · دوال · RLS · سياسات · منح · triggers. |
+| 5 | **`private.has_permission` / `has_role`** | AD09.2 | DEFINER · `search_path=''` · aal2 · نطاق زمني/جغرافي · JIT ساري. |
+| 6 | **aal2 RESTRICTIVE على 13 جدولاً** | AD09.2 | Permissive كانت ستُدمَج بـ`OR` ولا تفرض. |
+| 7 | **revoke ثم منح صريح** | AD09.2 | `anon` صفر · `staff_profiles` SELECT فقط · لا UPDATE/DELETE/TRUNCATE على التدقيق. |
+| 8 | **سلسلة تدقيق** | AD09.2/3 | `UNIQUE(prev_hash)` + قفل استشاري + 64 صفراً + REVOKE + trigger · **حمولة واحدة مشتركة**. |
+| 9 | **SoD في القاعدة** | AD09.2 | حصرية Auditor · شخصان · منع منح النفس · سبب إلزامي · نافذة JIT. |
+| 10 | **مناظير `my_*`** | AD09.2 | `security_invoker = true` — وسيلة تفويض Edge بلا كشف `private`. |
+| 11 | **`seed.sql` مولَّد + حارس fail-closed** | AD09.2 | 12 دوراً · 152 صلاحية · 528 ربطاً · 5 قواعد SoD · **صفر صف مستخدم**. |
+| 12 | **اختبار سلبي للحارس في CI** | AD09.2 | `grep "seed refused"` ⇒ يفشل على أي سبب آخر. |
+| 13 | **`contracts-vendor` 10 وحدات + checksum** | AD09.3 | `sync-contracts` يتحقق بـ`git tag --points-at`. |
+| 14 | **الدوال الثلاث + `_shared` + `deno.json`** | AD09.3 | **`deno check` أخضر** · عميلان في `invite-staff` · `hashed_token` كما هو. |
+| 15 | **مدة الدعوة 7 أيام كسياسة خادم** | AD09.3 | `policy_versions` + `system_settings` + trigger يتجاوز قيمة العميل. |
+| 16 | **`public.verify_audit_chain()`** | AD09.3 | `security invoker` + فحص `audit.integrity.verify` داخلياً. |
+| 17 | **15 ملف pgTAP / 53 توكيداً** | AD09.3 | حاضنة `tests` + منح · توكيدات عليا. |
+| 18 | **workflow واحد + artifact أنواع** | AD09.3 | `cancel-in-progress` · `deno check` قبل Docker · حجب مخرجات `start`. |
+| 19 | **0016 منح EXECUTE بمهاجرة جديدة** | AD09.3 | **لم تُعدّل 0015**. |
+
+---
+
+## 5) غير المكتملة
+
+- **الصف التالي: P18 في `azib-mobile` (الطبقة 1).** ثم **AD25** (الطبقة 2 + RLS/Edge النهائي).
+- **الدوال الثلاث لم تُستدعَ HTTPياً** — runtime في AD25/AD26.
+- **لا مشروع سحابي** ⇒ لا `link` ولا `db push` ولا `secrets set`.
+- **الطبقتان 1 و2 غير مبنيتين** — لا جداول تطبيق ولا جداول إدارة.
+- **قرارات بشرية معلّقة** (§8 B4) — **مدة الدعوة وحدها محسومة**.
+- **COI ذو العلاقة** غير قابل للتقييم بلا مصدر علاقات.
+- **لا ذرّية بين Auth API والقاعدة** — التعويض معلن لا مُصلَح.
+
+---
+
+## 6) الخدمات المتصلة
+
+> **لا شيء متصل.** لا مشروع Supabase سحابي، لا مزوّد دفع، لا تخزين، لا بريد، لا Push.
+> `.env.example` **عام فقط** (`SUPABASE_PROJECT_REF` · `SUPABASE_URL`).
+> **المفتاح الخدمي في Edge Secrets / GitHub Secrets حصراً** — لا في المستودع ولا الوثائق ولا سجلات CI.
+> **مخرجات `supabase start` محجوبة عند النجاح ومُفلترة عند الفشل** (تطبع مفاتيح محلية).
+
+---
+
+## 7) الخدمات التجريبية
+
+> **البذر كتالوجي فقط:** أدوار · صلاحيات · ربط · قواعد SoD. **صفر صف مستخدم · صفر PII.**
+> جداول الكتالوج لا تحمل `data_origin` (ليست بيانات مستخدم)؛ أي صف مستخدم لاحقاً **`data_origin='demo'` إلزامي**.
+> **الحارس fail-closed:** صف `environment` مفقود أو `NULL` أو `is_production=true` ⇒ **رفض**. لا مهاجرة تُنشئه.
+
+---
+
+## 8) المشكلات المعروفة
+
+| # | المشكلة | التأثير | الحالة | ملاحظات |
+|---|---|---|---|---|
+| B1 | لا تهيئة ولا مهاجرات | — | **Closed (AD09.2)** | `config.jsonc` + 16 مهاجرة. |
+| B2 | لا Edge ولا pgTAP ولا CI | — | **Closed (AD09.3)** | 3 دوال · 15/53 · workflow واحد. |
+| B3 | لا مشروع سحابي | لا ربط فعلي | **Accepted (مقصود)** | AD26/AD31. |
+| B4 | قرارات بشرية معلّقة | مدة JIT · مهلة الخمول · الاحتفاظ · نصاب اللجنة · مصفوفة الأدوار · سياسة التصدير | Open | **مدة الدعوة وحدها محسومة (7 أيام · ADR-0010)**. |
+| B5 | مفاتيح التهيئة غير متحققة | — | **Closed (AD09.2)** | `config.jsonc` من `supabase init` بـCLI 3.6.0. |
+| B6 | `migration up` غير متحقق | — | **Closed (AD09.2)** | استُخدم `db reset --no-seed` / `--sql-paths` من الـhelp الفعلي. |
+| B7 | Admin API للدعوة غير متحقق | — | **Closed (AD09.3)** | `generateLink({type:'invite'})` من `.d.ts` · `inviteUserByEmail` مرفوض. |
+| B8 | لا أنواع مولَّدة | — | **Closed (AD09.3)** | `gen types --local` artifact في CI. |
+| B9 | ازدواج الـvendor مع الحزمة | 10 وحدات مكررة | **Accepted (معلن)** | التحديث بالسكربت فقط · checksum يحرسه. |
+| B10 | لا FORCE على `staff_role_assignments` | مالك الجدول يتجاوز RLS في DEFINER | **Accepted (مقصود)** | البديل `42P17` · مُختبَر أن القراءة تكتمل. |
+| B11 | الطبقتان 1 و2 غير مبنيتين | لا جداول تطبيق/إدارة | Open | P18 وAD25. |
+| **B12** | **الدوال لم تُستدعَ HTTPياً** | لا إثبات runtime | Open | **typecheck فقط** ⇒ AD25/AD26. |
+| **B13** | **لا ذرّية Auth↔DB** | انهيار بينهما يترك يتيماً | Open | تعويض `admin.deleteUser` مُنفَّذ؛ الذرّية غير ممكنة عبر نظامين. |
+| **B14** | **COI ذو العلاقة غير قابل للتقييم** | `relatedPartyIds` فارغة دائماً | Open | لا جدول علاقات ⇒ AD25. |
+| **B15** | **نافذة عمر تبعية Deno** | `deno check` فشل مؤقتاً ثم نجح | **Accepted (محترم)** | **لم يُعطّل الضابط**؛ انتُظر انقضاء النافذة. |
+| **B16** | **نتائج TAP تُهدر داخل `DO`** | توكيدات لا تُعدّ | **Closed (AD09.3)** | جدول مؤقت + توكيدات عليا (ADR-0012). |
+| **B17** | **`build/` غير متجاهَل في `.gitignore`** | أنواع مولَّدة قد تُلتزَم سهواً | Open | يُضاف سطر `build/` في أول مرحلة كود لاحقة. |
+
+---
+
+## 9) الخطوة التالية
+
+**الصف التالي من جدول التشابك: P18 في `azib-mobile` — الطبقة 1 (جداول الموبايل).** ثم AD25 (الطبقة 2 + RLS/Edge النهائي) وAD26/AD31 (الربط والنشر).
+
+**المطلوب لبدء P18:** **دمج وثائق AD09 + وسم `gate-G6` على `azib-backend` + إشارة البدء من المالك.** لا بوابة أخرى.
+
+**نطاق P18 المتوقع:** جداول الطبقة 1 في **`azib-mobile`** · RLS لكل نطاق · تخزين دائم · مزامنة ذرّية · استهلاك `azib-contracts` كمصدر أنواع · **لا تعديل لأعمدة تستهلكها العقود دون إصدار جديد**.
+
+**🔴 دروس AD09 المُلزِمة:** **`FOREACH … IN ARRAY` يحتاج متغيّر مصفوفة لا `SELECT` مباشراً** · **نتائج TAP تُهدر داخل `DO` ⇒ توكيدات عليا** · **CLI 3.6.0 يولّد `config.jsonc`** · **الاختبار السلبي يحتاج `grep` على سبب الرفض** · **مخرجات `supabase start` تحوي مفاتيح ⇒ حجب/فلترة** · **منح دالة جديدة بمهاجرة جديدة** · **لا تعطيل ضابط سلسلة توريد (Deno/npm) لتحصيل الأخضر** · **`order by r.seq` داخل حلقة `FOR r IN SELECT *` غامض ⇒ `order by seq`**.
+```
+
+===============================================
+### FILE: DEVELOPMENT_PROGRESS.md
+===============================================
+
+```
+# DEVELOPMENT_PROGRESS — حالة azib-backend
+
+> الحالات: `Not Started` / `In Progress` / `Blocked` / `Done`.
+> **Done** = تنفيذ + تحقق فعلي في CI + تحديث وثائق + تقرير صادق.
+> **مستودع عام:** لا أسرار ولا بيانات حقيقية.
+
+---
+
+## جدول الأجزاء والمراحل المتشابكة
+
+| # | المرحلة | الحالة | تاريخ | ملاحظات |
+|---|---|---|---|---|
+| **AD09.1** | Governance + Schema Design + Setup Guide | **Done (وثائق)** | 2026-12-09 | **7 ملفات** · 9 ADRs · ERD بـ13 جدولاً · **لا كود**. |
+| **AD09.2** | Config · Migrations · Seed · CI | **Done** | 2026-12-17 | **`config.jsonc`** · 13 مهاجرة · `seed.sql` مولَّد · حارس fail-closed مُثبت سلبياً. |
+| **AD09.3** | Vendor · Edge · pgTAP · Types artifact | **Done** | 2026-12-17 | **16 مهاجرة** · **15/53 pgTAP PASS** · `deno check` أخضر · vendor 10 وحدات · artifact أنواع. |
+| **G6** | بوابة AD09 | **مُحقَّقة بالأدلة** | — | **الوسم `gate-G6` يضعه المالك بعد دمج هذا التوثيق**. |
+| P18 (azib-mobile) | الطبقة 1 — جداول الموبايل | Not Started | — | **الصف التالي** · بعد `gate-G6`. |
+| AD25 | الطبقة 2 + RLS/Edge النهائي | Not Started | — | جداول الإدارة · runtime للدوال · مصدر العلاقات لـCOI. |
+| AD26 · AD31 | Connect · Deployment | Not Started | — | **إنشاء المشروع السحابي هنا** · أسرار في Secrets. |
+| AD27 | Security | Not Started | — | يحجبه قرار الاحتفاظ. |
+
+---
+
+## قائمة تحقق AD09.1
+
+- [x] `AGENT_RULES.md`: HRD · الطبقات الثلاث · 13 جدولاً · 16 قاعدة · **التصحيحات الخمسة** · حلقة العمل · DoD.
+- [x] `PROJECT_CONTEXT.md` بتسعة أقسام · `DEVELOPMENT_PROGRESS.md` · `README.md`.
+- [x] `docs/DECISIONS.md` بـ**ADR-0001…0009**.
+- [x] `docs/DATABASE_SCHEMA.md`: ERD Mermaid · 13 جدولاً · enums · دوال · مصفوفة سياسات · مصفوفة منح · سلسلة · حارس · خريطة اختبارات.
+- [x] `docs/SUPABASE_PROJECT_SETUP.md`: **توثيق فقط** — لا مشروع سحابي.
+- [x] **الإصلاحات الستة:** تسريبات لغوية (`politique`/`默认`/`(م distinct مرتّب)`) · **`revoked_by`** في ERD التعيينات · **`created_at`** في ERD التدقيق · المرجع المكسور `(§1 #17)` ⇒ `(ADR-0003)` · **`staff_profiles` SELECT فقط** · **عميلان في `invite-staff`**.
+
+---
+
+## قائمة تحقق AD09.2
+
+- [x] **`config.jsonc` من `supabase init` بـCLI 3.6.0** (لا `config.toml`): `project_id=azib-backend` · `api.auto_expose_new_tables=false` · **`[auth.mfa.totp] enroll_enabled/verify_enabled=true`** · `db.seed.enabled=false` · `sql_paths=["./seed.sql"]` · **`private` غير مكشوفة**.
+- [x] `.gitignore` · `.nvmrc` · `.env.example` **عام فقط**.
+- [x] **13 مهاجرة**: امتدادات (`pgcrypto`/`pg_trgm`/`unaccent`) + سكيما `private` · **enums مولَّدة** + محلية · **13 جدولاً** · دوال DEFINER · RLS + aal2 RESTRICTIVE · سياسات · منح · سلسلة · SoD · مناظير.
+- [x] **`generate-seed.mjs`** يقرأ `dist` من clone شقيق ⇒ **`0002_enums.sql` + `seed.sql` ملتزَمان** · **12 دوراً · 152 صلاحية · 528 ربطاً · 5 قواعد SoD**.
+- [x] **حارس البذر fail-closed** داخل SQL · صف `environment` **لا تُنشئه مهاجرة** · `ci/environment.sql` bootstrap منفصل.
+- [x] **الإصلاحات:** **`FOREACH … IN ARRAY` بمتغيّر `tables text[]`** (لا `SELECT` مباشر) · **`grep "seed refused"`** في الاختبار السلبي · **حجب/فلترة مخرجات `supabase start`**.
+
+---
+
+## قائمة تحقق AD09.3
+
+- [x] **`contracts-vendor` 10 وحدات + `manifest.json`** · `sync-contracts.mjs` بـ**`git tag --points-at HEAD`** · `check-contracts-vendor.mjs` checksum.
+- [x] **`_shared/{contracts,schemas,clients,http,authorize}.ts` + `deno.json`** (`zod@4.6.7` · `@supabase/supabase-js@2.120.1`).
+- [x] **الدوال الثلاث**: `invite-staff` (عميلان · `generateLink({type:'invite'})` · `hashed_token` كما هو · تعويض `deleteUser`) · `assign-role` (SoD قبل الكتابة + عميل المستخدم) · `verify-audit-chain` (RPC بـ`security invoker`).
+- [x] **`deno check` أخضر** بعد انقضاء نافذة عمر التبعية — **لم يُعطّل ضابط Deno**.
+- [x] **0014** مدة الدعوة 7 أيام كسياسة · **0015** حمولة مشتركة + `verify_audit_chain` · **0016** منح EXECUTE (**لم تُعدّل 0015**).
+- [x] **15 ملف pgTAP / 53 توكيداً · Result: PASS**.
+- [x] **`supabase gen types typescript --local`** ⇒ artifact.
+- [x] **workflow واحد** (حُذف `db-pgtap.yml`) · `concurrency: cancel-in-progress` · `deno check` قبل Docker.
+
+### الإصلاحات الـ11 في AD09.3
+- [x] **12** `0000_pgtap_setup.sql`: منح USAGE/EXECUTE على سكيما `tests`.
+- [x] **13** `0005_per_role_visibility.sql`: صف تدقيق قبل الحلقة · **جدول مؤقت + توكيدات عليا** (نتائج TAP تُهدر داخل `DO`).
+- [x] **14** `0012_seed_guard.sql`: أُعيدت كتابته لأن CI يبذر البيئة **قبل** pgTAP.
+- [x] **15** `0014_invitation_ttl_policy.sql`: أُزيل الإدراج المكرر للسياسة.
+- [x] **16** `0015_audit_chain_verify.sql`: `order by r.seq` ⇒ **`order by seq`**.
+- [x] **17** **مهاجرة جديدة `0016_audit_payload_grant.sql`**: منح EXECUTE على `private.audit_chain_payload` لـ`authenticated/service_role`.
+- [x] **18** `0003_aal1_rejected.sql`: التقاط `admin_user` **قبل** تبديل الدور.
+- [x] **19** `0010_chain_integrity.sql`: التوكيدان تحت جلسة aal2 المخوّلة قبل `as_superuser`.
+- [x] **20** دمج الـworkflowين وحذف `db-pgtap.yml`.
+- [x] **21** `concurrency: cancel-in-progress: true`.
+- [x] **22** `deno check` مبكراً قبل Docker.
+
+---
+
+## دفتر الأعداد — بالمقيس
+
+| البند | القيمة | المصدر |
+|---|---|---|
+| مهاجرات | **16** (0001–0016) | تقرير المالك |
+| ملفات pgTAP | **15** | `Files=15` |
+| توكيدات pgTAP | **53** | `Tests=53` · `Result: PASS` |
+| جداول الطبقة 0 | **13** | مُختبَر (`0001_rls_enabled`) |
+| جداول تطبيق | **0** | مُختبَر |
+| وحدات vendor | **10 + manifest** | حارس checksum |
+| أدوار/صلاحيات/ربط/SoD مزروعة | **12 / 152 / 528 / 5** | `generate-seed.mjs` |
+| دوال Edge typechecked | **3** | `deno check` |
+| **أساس متشابك** | Mobile **345/1980** · contracts **43/329** · Admin **6/25** | لم تُمسّ |
+
+### توزيع توكيدات pgTAP (15 ملفاً · 53)
+
+| الملف | توكيدات | يقيس |
+|---|---|---|
+| `0000_pgtap_setup` | 1 | الامتداد والحاضنة والمنح |
+| `0001_rls_enabled` | 2 | صفر جدول بلا RLS · **13 جدولاً** |
+| `0002_grants_matrix` | 4 | anon صفر · لا تعديل تدقيق · `staff_profiles` SELECT فقط |
+| `0003_aal1_rejected` | 3 | aal1 لا يرى شيئاً · aal2 يرى |
+| `0004_enums_match_contracts` | 5 | مقارنة حرفية بمصفوفات contracts |
+| `0005_per_role_visibility` | 12 | RLS يوافق الكتالوج لكل دور |
+| `0006_sod_enforced` | 4 | شخصان · حصرية Auditor · لا تجاوز |
+| `0007_no_self_grant` | 2 | منع منح النفس |
+| `0008_assignments_readable` | 2 | **لا `42P17`** |
+| `0009_audit_immutable` | 3 | UPDATE/DELETE/TRUNCATE مرفوضة |
+| `0010_chain_integrity` | 4 | تكوين 64 صفراً · سلسلة سليمة |
+| `0011_chain_no_fork` | 2 | لا تفرّع |
+| `0012_seed_guard` | 3 | مدخلات قرار الحارس |
+| `0013_allowed_write_returns` | 2 | كتابة مسموحة بـ`RETURNING` |
+| `0014_invitation_ttl_policy` | 4 | **7 أيام + قابلة للتغيير** |
+| **المقيس** | **53** | `Result: PASS` |
+
+---
+
+## الدروس المُلزِمة
+
+### القاعدة والسياسات
+- [ ] **السياسات لا تُلغي المنح** ⇒ `revoke` ثم منح صريح، **واختبار منح** بجانب اختبار RLS.
+- [ ] **Permissive تُدمَج بـ`OR`** ⇒ شرط aal2 **RESTRICTIVE** دائماً.
+- [ ] **`FORCE RLS` على جدول تقرأه سياسة عبر DEFINER يُنتج `42P17`**.
+- [ ] **دوال الصلاحية في سكيما غير مكشوفة** + `search_path = ''` + أسماء مؤهّلة.
+- [ ] **أي VIEW بـ`security_invoker = true`**.
+- [ ] **سلسلة هاش بلا `UNIQUE(prev_hash)` وقفل استشاري تُنتج تفرّعاً**.
+- [ ] **منح دالة جديدة بمهاجرة جديدة** — لا تعديل لمهاجرة منفَّذة.
+- [ ] **`order by r.seq` داخل حلقة `FOR r IN SELECT *` غامض** ⇒ `order by seq`.
+
+### pgTAP
+- [ ] **`FOREACH … IN ARRAY` يحتاج متغيّر مصفوفة** لا `SELECT` مباشراً.
+- [ ] **نتائج TAP تُهدر داخل `DO`** ⇒ جدول مؤقت + **توكيدات عليا**.
+- [ ] **المنع بـ`using` ⇒ `is_empty` + بقاء الصف** · **المنع بمنح/check ⇒ `throws_ok('42501')`**.
+- [ ] **لا `lives_ok` لكتابة مسموحة** — ينجح على صفر صفوف ⇒ **`returning`**.
+- [ ] **التقاط المعرّف قبل تبديل الدور** · **التوكيد تحت الجلسة المخوّلة قبل `as_superuser`**.
+- [ ] **CI يبذر قبل pgTAP** ⇒ اختبار الحارس يفحص **مدخلات القرار** لا غياب الصف.
+- [ ] **الحاضنة تحتاج منح USAGE/EXECUTE** على سكيما `tests`.
+
+### البيئة والعمليات
+- [ ] **CLI 3.6.0 يولّد `config.jsonc` لا `config.toml`** — اقرأ المولَّد الحقيقي.
+- [ ] **`[auth.mfa.totp]` افتراضه `false`** ⇒ بلا تفعيل صريح كل سياسة ترفض كل شيء.
+- [ ] **الاختبار السلبي يحتاج `grep` على سبب الرفض** وإلا نجح على أي فشل.
+- [ ] **مخرجات `supabase start` تحوي مفاتيح محلية** ⇒ حجب عند النجاح وفلترة عند الفشل.
+- [ ] **لا تعطيل ضابط سلسلة توريد (npm `allow-git` / Deno dependency age) لتحصيل الأخضر**.
+- [ ] **`EALLOWGIT` حاجز بيئة** ⇒ vendor مصغّر + checksum.
+- [ ] **وسمان على التزام واحد طبيعية** ⇒ `git tag --points-at`.
+- [ ] **دفتر الأعداد من المقيس** · **لا أرقام مخترعة** · **لا ادعاء نجاح غير مُشغَّل**.
+- [ ] **workflow واحد + `cancel-in-progress`** · الفحص الرخيص قبل الثقيل.
+
+---
+
+## البنود المفتوحة (في PROJECT_CONTEXT §8)
+
+- [ ] **B12** الدوال لم تُستدعَ HTTPياً ⇒ AD25/AD26.
+- [ ] **B13** لا ذرّية Auth↔DB — تعويض `deleteUser` معلن.
+- [ ] **B14** COI ذو العلاقة بلا مصدر علاقات ⇒ AD25.
+- [ ] **B4** قرارات بشرية معلّقة (مدة JIT · خمول · احتفاظ · نصاب · مصفوفة أدوار · تصدير).
+- [ ] **B3** لا مشروع سحابي ⇒ AD26/AD31 · **B11** الطبقتان 1 و2 ⇒ P18 وAD25.
+- [ ] **B9/B10/B15** ازدواج vendor · غياب FORCE · عمر تبعية Deno — **مقبولة معلَنة**.
+
+---
+
+## بوابات التشابك
+
+| البوابة | الشرط | الحالة |
+|---|---|---|
+| G1 · G2 · G5 | azib-mobile (M2 · P17 Lite · M2b) | **مغلقة** |
+| G3 | Admin AD01+AD02 | **مغلقة** |
+| G4 | AD03 + وسم `v0.1.0` | **مغلقة** (`72ba151…`) |
+| **G6** | **AD09.1+2+3 بأدلة CI** | **مُحقَّقة بالأدلة** — الوسم `gate-G6` بعد الدمج |
+```
+
+===============================================
+### FILE: README.md
+===============================================
+
+```
+# azib-backend
+
+طبقة **Supabase** المشتركة لمبادرة **«عازب | AZIB»** غير الربحية لتيسير الزواج.
+
+> **هذا المستودع يفرض ولا يعرض.** يملك Schema · المهاجرات · RLS · Edge Functions · سجل التدقيق.
+> الواجهات في `azib-admin` (فريق مخوّل) و`azib-mobile` (مستفيد/متبرع/شريك/متطوع).
+
+---
+
+## المستودعات الأربعة
+
+| المستودع | الدور | الحالة |
+|---|---|---|
+| **azib-backend** | هذا المستودع — القاعدة والفرض | **AD09 مغلقة · 16 مهاجرة · 15/53 pgTAP** |
+| **azib-contracts** | الأنواع والحالات والآلات النقية | **v0.1.0 · 43/329** |
+| **azib-admin** | لوحة الويب الإدارية | AD01+AD02 · **6/25** |
+| **azib-mobile** | تطبيق الهاتف | **345/1980** |
+
+---
+
+## الطبقات الثلاث
+
+| الطبقة | النطاق | المرحلة |
+|---|---|---|
+| **0** | موظفون · أدوار · صلاحيات · MFA · تدقيق · إعدادات (**13 جدولاً**) | **AD09 ✅** |
+| 1 | جداول الموبايل | **P18 (azib-mobile) — التالي** |
+| 2 | جداول الإدارة · RLS/Edge النهائي | **AD25** |
+
+**صفر جدول تطبيق في AD09** — مُختبَر.
+
+---
+
+## الحالة
+
+**AD09 مغلقة (2026-12-17).** **الصف التالي: P18 في `azib-mobile`** بعد وسم `gate-G6`.
+
+| المؤشر | الحالة |
+|---|---|
+| المهاجرات | ✅ **16** (0001–0016) |
+| pgTAP | ✅ **Files=15 · Tests=53 · PASS** |
+| Edge Functions | ✅ 3 دوال · **`deno check` أخضر** |
+| استدعاء HTTP للدوال | ⛔ **لم يُجرَ** — AD25/AD26 |
+| `contracts-vendor` | ✅ **10 وحدات + manifest** · checksum في CI |
+| أنواع القاعدة | ✅ `gen types --local` ⇒ **artifact** |
+| التهيئة | ✅ **`config.jsonc`** (CLI 3.6.0) · TOTP مفعّل صراحةً |
+| RLS | ✅ 13 جدولاً · **aal2 RESTRICTIVE** · anon صفر منح |
+| التدقيق | ✅ إلحاق فقط · سلسلة هاش بقفل وقيد |
+| SoD | ✅ حصرية Auditor · شخصان · منع منح النفس |
+| البذر | ✅ كتالوجي · **fail-closed مُثبت سلبياً** |
+| مدة الدعوة | ✅ **7 أيام كسياسة قابلة للتغيير** |
+| CI | ✅ **workflow واحد** · `cancel-in-progress` · لا مفاتيح في السجلات |
+| مشروع سحابي | ⛔ **لا مشروع** — AD26/AD31 |
+| الطبقتان 1 و2 | ⛔ P18 · AD25 |
+| البوابات | G1–G5 مغلقة · **G6 مُحقَّقة بالأدلة** (الوسم بعد الدمج) |
+
+---
+
+## الضوابط الأمنية
+
+- **aal2 `AS RESTRICTIVE`** — Permissive تُدمَج بـ`OR` ولا تفرضه.
+- **`private` غير مكشوفة** · DEFINER · `search_path = ''` · revoke/grant صريح.
+- **revoke ثم منح** · **`staff_profiles` SELECT فقط** · لا UPDATE/DELETE/TRUNCATE على التدقيق.
+- **لا FORCE على `staff_role_assignments`** — يُنتج `42P17`.
+- **سلسلة:** `UNIQUE(prev_hash)` + قفل استشاري + 64 صفراً + REVOKE + trigger · **حمولة واحدة مشتركة**.
+- **أي VIEW `security_invoker = true`** · **`invite-staff` عميلان** (الأخير خدمي بلا JWT المستخدم).
+- **TOTP فقط** · Phone MFA مدفوع ⇒ مستبعد.
+
+---
+
+## قيود صادقة معروفة
+
+- **الدوال الثلاث لم تُستدعَ HTTPياً** — typecheck فقط؛ runtime في AD25/AD26.
+- **لا ذرّية بين Auth API والقاعدة** — تعويض `admin.deleteUser` مُنفَّذ، والانهيار بينهما يترك يتيماً.
+- **COI ذو العلاقة غير قابل للتقييم** — لا مصدر علاقات بعد.
+- **لا مشروع سحابي** ⇒ لا ربط فعلي ولا أسرار مضبوطة.
+- **ازدواج الـvendor مقبول معلن** · **غياب FORCE مقبول معلن** (مالك الجدول يتجاوز RLS في DEFINER).
+- **قرارات بشرية معلّقة:** مدة JIT · مهلة الخمول · الاحتفاظ · نصاب اللجنة · مصفوفة الأدوار · سياسة التصدير. **مدة الدعوة وحدها محسومة.**
+- **نافذة عمر تبعية Deno** أُخرت الفحص مؤقتاً — **لم يُعطّل الضابط**.
+
+---
+
+## الحوكمة
+
+- [`AGENT_RULES.md`](AGENT_RULES.md) — HRD + القواعد + **التصحيحات الخمسة**.
+- [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — الحالة والإصدارات والخطوة التالية.
+- [`DEVELOPMENT_PROGRESS.md`](DEVELOPMENT_PROGRESS.md) — الأجزاء ودفتر الأعداد والبوابات.
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) — **ADR-0001 … ADR-0013**.
+- [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) — ERD · الجداول · السياسات · المنح · السلسلة · خريطة الاختبارات.
+- [`docs/SUPABASE_PROJECT_SETUP.md`](docs/SUPABASE_PROJECT_SETUP.md) — التهيئة والإنشاء (توثيق فقط).
+
+---
+
+> **مستودع عام.** لا أسرار، ولا `service_role`، ولا بيانات شخصية حقيقية، ولا مال حقيقي.
+```
+
+===============================================
+### FILE: docs/DECISIONS.md
+===============================================
+
+```
+# DECISIONS — سجل القرارات المعماريّة (azib-backend)
+
+> لا يُغيَّر قرار **Accepted** إلا بـADR جديد يشير إليه ويشرح السبب، وبموافقة المالك.
+> **مستودع عام:** لا أسرار ولا بيانات حقيقية.
+> **العدد الحالي: 13 قراراً (ADR-0001 … ADR-0013).**
+
+## قالب ADR
+- **التاريخ** · **الحالة** · **السياق** · **القرار** · **البدائل** · **التبعات** · **معايير المراجعة** · **المراجع**
+
+---
+
+## ADR-0001 — azib-backend يملك القاعدة والفرض فقط
+
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted
+- **السياق:** أربعة مستودعات تتشارك نطاقاً واحداً. وضع Schema أو RLS في مستودع واجهة يجعل الفرض تابعاً لجمهور، ويكرّر التعريفات.
+- **القرار:** هذا المستودع يملك **Schema · المهاجرات · RLS · Edge · التحقق النهائي · سجل التدقيق**. **لا واجهة ولا منطق عرض ولا تعريف محلي للحالات.** admin وmobile يستهلكان `azib-contracts`؛ **backend يفرض**. لا يستورد أي مستودع من `azib-admin`.
+- **البدائل:** Schema داخل كل عميل (فرض متباعد)؛ مستودع واحد للجميع (خلط جمهورين وسطح صلاحيات أوسع).
+- **التبعات:** + مكان واحد للفرض قابل للاختبار على مستوى القاعدة. − تنسيق إصدارات بين المستودعات.
+- **معايير المراجعة:** تغيّر جوهري في حدود الجمهور.
+- **المراجع:** `AGENT_RULES §0.1` · `azib-admin` ADR-0001.
+
+---
+
+## ADR-0002 — AD09 يبني الطبقة 0 فقط (13 جدولاً)
+
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted
+- **السياق:** بناء جداول التطبيق قبل استقرار الموظفين/الأدوار/التدقيق يعني سياسات بلا أساس، وتكرار جداول الموبايل في مستودعين.
+- **القرار:** **13 جدولاً حصراً:** `staff_profiles` · `roles` · `permissions` · `role_permissions` · `staff_role_assignments` · `access_grants` · `sod_rules` · `staff_invitations` · `login_events` · `audit_logs` · `audit_anchors` · `system_settings` · `policy_versions`. **الطبقة 1 يبنيها Mobile P18، والطبقة 2 AD25.** **صفر جدول تطبيق في AD09** — مُختبَر في `0001_rls_enabled`.
+- **البدائل:** بناء كل الطبقات الآن (سياسات بلا أساس + تكرار)؛ تأجيل الطبقة 0 إلى AD25 (يترك Edge بلا فرض).
+- **التبعات:** + أساس أمني مُختبَر قبل أي ميزة (**16 مهاجرة · 15/53 pgTAP**). − AD25/P18 حاجزان لأي شاشة تطبيق.
+- **معايير المراجعة:** AD25 · Mobile P18.
+- **المراجع:** `docs/DATABASE_SCHEMA.md` · `AGENT_RULES §0.2/§0.5`.
+
+---
+
+## ADR-0003 — العقود تُستهلك كـvendor مصغّر (10 وحدات) ومولّد من clone شقيق
+
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted · **مُؤكَّد بالتشغيل في AD09.3**
+- **السياق:** **npm 12.2.3 يمنع اعتمادات Git (`EALLOWGIT` · `allow-git=none`)** — ضابط سلسلة توريد لا عيب كود. وEdge (Deno) يحتاج الكتالوج وقت التشغيل، والمولّد يحتاجه وقت التوليد. ونسخ الحزمة كاملة يجرّ وحدات لا حاجة لها.
+- **القرار:**
+  - **المولّد** `scripts/generate-seed.mjs` يقرأ **`dist` من clone شقيق عند `v0.1.0`** ويُخرج **SQL ملتزَماً** ⇒ لا تبعية وقت تشغيل للمولّد.
+  - **`contracts-vendor/` = 10 وحدات بالضبط:** `permissions/{catalog,roles,index}` · `sod/{rules,evaluate,index}` · `dto/reason-required` · `schemas/common` · `schemas/admin/{audit-event,settings-policy}`.
+  - **البراميل `enums/index` · `dto/index` · `schemas/admin/index` لا تُنسخ** (تجرّ 8+1+14 وحدة).
+  - **المجموعة مغلقة تحت الاستيراد** · **متتبَّعة في Git · مولَّدة · لا تحرير يدوي · checksum يفشل على أي تعديل**.
+  - **`deno.json` بخريطة `"zod": "npm:zod@4.6.7"`** لأن ملفات الـvendor تستورد `zod` عارياً.
+  - **التحقّق من الوسم بـ`git tag --points-at HEAD`** لا `describe --exact-match` (وسمان على التزام واحد طبيعية).
+- **البدائل:** `allow-git=all` (**مرفوض نصّاً**)؛ نسخ الحزمة كاملة؛ نسخ يدوي بلا checksum؛ إعادة كتابة الكتالوج هنا.
+- **التبعات:** + صفر تعطيل لضابط · **10 وحدات + manifest سليمة في CI**. − ازدواج معلن (B9) · ضجيج مراجعة مولَّد.
+- **معايير المراجعة:** ترقية وسم العقود · أي وحدة جديدة تلزم الـEdge.
+- **المراجع:** `scripts/{sync-contracts,check-contracts-vendor,generate-seed}.mjs` · `contracts-vendor/manifest.json` · `azib-mobile` ADR-0127.
+
+---
+
+## ADR-0004 — aal2 RESTRICTIVE، ودوال الصلاحية في سكيما private، وعميلان في invite-staff
+
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted · **مُفصَّل في AD09.1/AD09.3**
+- **السياق:** سياسة Permissive تُدمَج بـ`OR` ⇒ **لا تفرض** aal2. ودالة صلاحية مكشوفة قابلة للنداء العام واختطاف `search_path`. وEdge يحتاج التحقق من صلاحية المستدعي بلا كشف السكيما الخاصة. وتمرير JWT المستخدم مع المفتاح الخدمي يُجري Admin API تحت RLS المستخدم فيفشل الإنشاء.
+- **القرار:**
+  - **`(select auth.jwt()->>'aal') = 'aal2'`** في سياسة **`AS RESTRICTIVE`** على **كل جدول من الـ13** لدور `authenticated`.
+  - **`private.has_permission` / `private.has_role`**: `SECURITY DEFINER` · **`SET search_path = ''`** · أسماء مؤهّلة · `revoke execute from public` · منح صريح.
+  - **سكيما `private` غير مكشوفة** في `[api]` ولا `pgrst.db_schemas`.
+  - **أي VIEW `security_invoker = true`**؛ ومناظير `public.my_role_assignments` / `public.my_permissions` هي وسيلة تفويض Edge.
+  - **`invite-staff` عميلان منفصلان:** عميل بـJWT المستخدم للتحقق عبر `my_permissions`، ثم **عميل خدمي بلا تمرير JWT المستخدم** لـ`generateLink`.
+  - **`generateLink({ type:'invite', email, options? })`** يُنشئ المستخدم · لا يرسل بريداً · يُعيد `properties.hashed_token` ⇒ **يُخزَّن في `token_hash` كما هو بلا إعادة تجزئة**. **`action_link`/`email_otp` تُعاد مرة ولا تُسجَّل ولا تُخزَّن**. **لا `redirectTo` في AD09**.
+  - **`inviteUserByEmail` مرفوض** — يرسل بريداً ولا يُعيد رمزاً.
+  - **TOTP فقط**؛ Phone MFA مدفوع ⇒ مستبعد.
+- **البدائل:** Permissive لـaal2؛ دوال في `public`؛ كشف `private`؛ تمرير JWT مع المفتاح الخدمي؛ `inviteUserByEmail` + اختراع `token_hash`.
+- **التبعات:** + فرض حقيقي مُختبَر · سطح نداء أدنى. − **لا ذرّية Auth↔DB** (B13) ⇒ تعويض `admin.deleteUser`. − **الدوال typechecked فقط** (B12).
+- **معايير المراجعة:** AD25/AD26 (runtime) · أي سياسة أو منظور جديد.
+- **المراجع:** `0007_private_functions.sql` · `0008_rls_enable.sql` · `0013_views.sql` · `functions/invite-staff/index.ts` · `functions/_shared/{clients,authorize}.ts`.
+
+---
+
+## ADR-0005 — revoke ثم منح صريح، واختبار منح بجانب اختبار RLS
+
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted · **مُصحَّح في AD09.1**
+- **السياق:** **السياسات لا تُلغي المنح.** منح افتراضي عام على `public` يبقى سارياً مع RLS، فيصبح `anon` قادراً على عمليات لا تقصدها أي سياسة.
+- **القرار:** `revoke all on all tables in schema public from anon, authenticated` ثم **منح صريح لكل جدول**؛ **`anon` بلا أي منح**؛ **`staff_profiles` SELECT فقط — بلا UPDATE ولا سياسة كتابة**؛ **`audit_logs`/`audit_anchors` إلحاق فقط**؛ `service_role` للخادم مع **REVOKE UPDATE/DELETE/TRUNCATE** حتى عنه. **اختبار pgTAP يفحص المنح** (`0002_grants_matrix`) بجانب «لا جدول بلا RLS».
+- **البدائل:** الاعتماد على RLS وحدها (وهم أمان)؛ منح عام ثم تضييق بالسياسات.
+- **التبعات:** + ضابطان مستقلان مُختبَران. − كل جدول جديد يحتاج منحاً صريحاً وإلا فشل الوصول (مقصود).
+- **معايير المراجعة:** أي جدول جديد.
+- **المراجع:** `0010_grants.sql` · `supabase/tests/0002_grants_matrix.sql`.
+
+---
+
+## ADR-0006 — لا FORCE RLS على staff_role_assignments
+
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted
+- **السياق:** سياسة الجدول تستدعي `private.has_permission` التي تقرأ الجدول نفسه. مع `FORCE ROW LEVEL SECURITY` يخضع **مالك الجدول** (وهو مالك دالة DEFINER) للسياسة ⇒ **دورة لا نهائية `42P17`**.
+- **القرار:** **`ENABLE` بلا `FORCE`** على `staff_role_assignments`. دالة DEFINER يملكها مالك الجدول تقرأه متجاوزةً RLS ⇒ لا دورة. وسياسة «صفوفي» **لا تنادي الدالة** إطلاقاً. **اختبار `0008_assignments_readable` يثبت أن القراءة كدور staff تكتمل**.
+- **البدائل:** FORCE + `BYPASSRLS` (صلاحية زائدة)؛ FORCE + سياسة لا تقرأ الجدول (تفقد فحص النطاق)؛ تخزين الصلاحية في claim (قابل للتزوير).
+- **التبعات:** + لا دورة، والفحص يبقى في القاعدة. − **مالك الجدول يتجاوز RLS** ⇒ يُعلن (B10) ويُحصر في دوال DEFINER محدودة.
+- **معايير المراجعة:** أي سياسة جديدة تقرأ الجدول.
+- **المراجع:** `0008_rls_enable.sql` · `0009_policies.sql` · `supabase/tests/0008_assignments_readable.sql`.
+
+---
+
+## ADR-0007 — سلسلة هاش التدقيق بقفل استشاري وقيد فريد وحمولة واحدة مشتركة
+
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted · **مُوسَّع في AD09.3 (0015/0016)**
+- **السياق:** سجل إلحاق فقط بلا سلسلة يقبل تعديلاً صامتاً. وسلسلة بلا قيد ولا قفل تُنتج **تفرّعاً** تحت التزامن. وإعادة إنتاج تنسيق `jsonb::text` في JS هشّة وتكرّر المنطق.
+- **القرار:**
+  - `audit_logs`: `seq` هوية تصاعدية · **`prev_hash text not null UNIQUE`** · `row_hash text not null UNIQUE` · **التكوين 64 صفراً**.
+  - **BEFORE INSERT**: `pg_advisory_xact_lock` ⇒ تسلسل · آخر `row_hash` بترتيب `seq` · `row_hash = sha256(prev_hash || canonical)` عبر `extensions.digest`.
+  - **`private.audit_chain_payload(audit_logs)` (0015) هي الموضع الوحيد للتطبيع** — يستدعيها **الكاتب والمتحقق معاً** ⇒ صفر تكرار. **التحقق في SQL لا JS.**
+  - **`public.verify_audit_chain()` (0015)**: `security invoker` + فحص `audit.integrity.verify` داخلياً ⇒ كشفه عبر PostgREST لا يسرّب شيئاً. يعيد `{ ok, length, headHash, brokenAtSeq }`.
+  - **`REVOKE UPDATE, DELETE, TRUNCATE`** + **trigger BEFORE UPDATE/DELETE/TRUNCATE يرفع استثناءً** · **`audit_anchors` إلحاق فقط** بـ`UNIQUE(seq)`.
+  - **منح EXECUTE على دالة الحمولة بمهاجرة جديدة `0016`** (ADR-0013).
+- **البدائل:** سلسلة بلا قيد؛ قفل جدولي؛ هاش بلا `prev`؛ إعادة إنتاج التنسيق في JS؛ الاعتماد على المنح وحدها.
+- **التبعات:** + عبث مكشوف بإعادة الحساب · كتابة متسلسلة مُختبَرة (`0010`/`0011`). + **لا تجاوز حتى لمالك القاعدة:** `verify_audit_chain()` رفضت جلسة `postgres` بلا JWT بـ`AUDIT_VERIFY_FORBIDDEN` — الفحص داخل الدالة لا في المنح. − الإنتاجية مقيدة بالتسلسل (مقبول لسجل تدقيق).
+- **معايير المراجعة:** أي عمود جديد يدخل الحمولة · سياسة الاحتفاظ.
+- **المراجع:** `0011_audit_chain.sql` · `0015_audit_chain_verify.sql` · `0016_audit_payload_grant.sql` · `functions/verify-audit-chain/index.ts`.
+
+---
+
+## ADR-0008 — حارس بذر fail-closed، وconfig.jsonc، ولا مشروع سحابي في AD09
+
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted · **مُصحَّح في AD09.2**
+- **السياق:** تشغيل بذرة في إنتاج يلوّث التدقيق والإعدادات. ولا مشروع سحابي ولا أسرار في AD09. و**CLI 3.6.0 يولّد `config.jsonc` لا `config.toml`** — الكتابة من الذاكرة كانت ستُنتج تهيئة غير صالحة.
+- **القرار:**
+  - **الحارس داخل SQL**: يقرأ صف `system_settings` بمفتاح `environment`؛ **مفقود أو `NULL` ⇒ `RAISE EXCEPTION`**. يسمح فقط عند `is_production=false` **و**`allow_seed=true`. **idempotent**.
+  - **الصف لا تُنشئه أي مهاجرة**؛ **`supabase/ci/environment.sql`** bootstrap محلي/CI منفصل — **ليس مهاجرة**.
+  - **التهيئة من `supabase init` الحقيقي (`config.jsonc`)** مع: `project_id=azib-backend` · **`api.auto_expose_new_tables=false`** · **`[auth.mfa.totp] enroll_enabled/verify_enabled=true`** (افتراضهما `false` ⇒ بلا تفعيلهما **aal2 غير قابل للوصول**) · **`db.seed.enabled=false`** · `sql_paths=["./seed.sql"]` · **`private` غير مكشوفة**.
+  - **البذر صريح في CI**: `db reset --sql-paths ci/environment.sql --sql-paths seed.sql` · **واختبار سلبي** بـ`--sql-paths seed.sql` وحده **مع `grep "seed refused"`**.
+  - **لا مشروع سحابي في AD09**؛ stack محلي في CI؛ الدليل توثيق فقط؛ الإنشاء في **AD26/AD31**.
+  - **`gen types typescript --local`** ⇒ **artifact** · **CLI مثبّت 3.6.0** لا `latest`.
+  - **مخرجات `supabase start` محجوبة عند النجاح ومُفلترة عند الفشل** (تطبع مفاتيح محلية).
+- **البدائل:** حارس في السكربت؛ افتراضي مسموح؛ `config.toml` من الذاكرة؛ إنشاء مشروع الآن؛ `latest`؛ طباعة مخرجات `start`.
+- **التبعات:** + لا بذرة إنتاجية سهواً · تهيئة صالحة · لا مفاتيح في السجلات. − CI يخطو خطوة صريحة لإدراج صف البيئة.
+- **معايير المراجعة:** AD26/AD31 · ترقية CLI · أي تغيير في مفاتيح البيئة.
+- **المراجع:** `supabase/config.jsonc` · `supabase/seed.sql` · `supabase/ci/environment.sql` · `.github/workflows/db-tests.yml` · `docs/SUPABASE_PROJECT_SETUP.md`.
+
+---
+
+## ADR-0009 — قياس pgTAP صحيح، وpgtap خارج مهاجرات الإنتاج
+
+- **التاريخ:** 2026-12-09 · **الحالة:** Accepted
+- **السياق:** `lives_ok` ينجح على **صفر صفوف** ⇒ يُثبت «نجاحاً» بلا كتابة. والمنع بـ`using` يُخفي الصفوف ولا يرمي ⇒ `throws_ok` يفشل ظلماً. وامتداد اختبار في مهاجرة إنتاجية سطح زائد.
+- **القرار:**
+  - **المنع بـ`using` ⇒ `is_empty` + قراءة تُثبت بقاء الصف.**
+  - **المنع بمنح أو `with check` ⇒ `throws_ok` بكود `42501`.**
+  - **الكتابة المسموحة تُثبَت بـ`returning`** لا `lives_ok`.
+  - **تبديل الهوية بـ`set local role` + `request.jwt.claim.*`** (ومعه `request.jwt.claims` لأن `auth.jwt()` يقرأ الـJSON كاملاً).
+  - **`create extension pgtap with schema extensions` يُنفّذه مُشغّل الاختبارات فقط** — لا مهاجرة إنتاج.
+  - ملفات `.sql` تحت `supabase/tests/` وتُشغَّل بـ`supabase test db`.
+- **البدائل:** `lives_ok` للكتابة؛ `throws_ok` للمنع بـusing؛ pgtap في مهاجرة.
+- **التبعات:** + اختبارات تقيس ما تدّعيه (**15/53 PASS**). − كل اختبار يحتاج تصريحاً بالآلية المتوقعة.
+- **معايير المراجعة:** أي جدول/سياسة جديدة.
+- **المراجع:** `supabase/tests/**` · ADR-0012 (الحاضنة والترتيب).
+
+---
+
+## ADR-0010 — مدة الدعوة 7 أيام كسياسة خادم قابلة للتغيير
+
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted · **قرار مالك صريح**
+- **السياق:** ترك `expires_at` للعميل يجعل مدة الدعوة قابلة للتجاوز من الشاشة، وتثبيت رقم في الكود يخالف نمط «القيم من الإعدادات». والمالك حسم **7 أيام** وطلب أن تبقى **قابلة للتغيير مستقبلاً**.
+- **القرار:**
+  - **`policy_versions`**: صف `key='staff_invitation'` · `version=1` · `status='published'` · `value={"ttlDays":7}`.
+  - **`system_settings`**: صف `key='staff_invitation'` بنفس القيمة + `active_policy_version_id` يشير إلى النسخة.
+  - **`private.staff_invitation_ttl_days()`**: يقرأ القيمة، **يرفض الغياب/غير الرقمي/غير الموجب** ⇒ **fail-closed بلا افتراضي مخترع**.
+  - **trigger `staff_invitations_set_expiry` BEFORE INSERT**: يضبط `expires_at = created_at + make_interval(days => ttl)` ⇒ **يتجاوز أي قيمة عميل**.
+  - **التغيير مستقبلاً** = نشر `policy_versions` جديدة وتحديث `system_settings` — **بلا نشر كود**.
+  - **اختبار `0014_invitation_ttl_policy`** يثبت **7 أيام** ثم **14 يوماً بعد تغيير السياسة**.
+- **البدائل:** رقم مثبّت في الكود؛ `expires_at` من العميل؛ افتراضي عند غياب السياسة (يخفي نقص التهيئة).
+- **التبعات:** + مدة محسومة وقابلة للضبط · قيمة العميل لا تُلتفت. − **بقية المدد ما زالت معلّقة** (JIT · خمول · احتفاظ) — **هذه وحدها محسومة**.
+- **معايير المراجعة:** قرار المالك بتغيير المدة (نسخة سياسة جديدة).
+- **المراجع:** `0014_invitation_ttl_policy.sql` · `supabase/tests/0014_invitation_ttl_policy.sql`.
+
+---
+
+## ADR-0011 — workflow واحد، وترتيب الفحوص، واحترام عمر تبعية Deno
+
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted
+- **السياق:** وُجد ملفّان (`db-tests.yml` و`db-pgtap.yml`) يشغّل كل منهما `supabase start` ⇒ ضعف زمن CI وتضاعف احتمال تعارض المنافذ. وBuilds متجاوَزة تُهدر دقائق. و`deno check` كان يفشل بعد Docker ⇒ تشخيص متأخر لفشل رخيص. و**نافذة عمر تبعية Deno** منعت فحصاً مؤقتاً.
+- **القرار:**
+  - **workflow واحد `.github/workflows/db-tests.yml`** · **حُذف `db-pgtap.yml`**.
+  - **`concurrency: cancel-in-progress: true`** لإلغاء Builds المتجاوَزة.
+  - **`deno check` مبكراً قبل Docker** — الفحص الرخيص قبل الثقيل.
+  - **`permissions: contents: read`** · **لا `continue-on-error` على أي بوابة**.
+  - **نافذة عمر التبعية تُحترم بالانتظار** — **لم يُعطّل ضابط Deno** ولم تُضف استثناءات.
+  - **حجب مخرجات `supabase start`** عند النجاح وفلترتها عند الفشل.
+- **البدائل:** ملفّان مستقلان؛ `continue-on-error` لتجاوز فشل عابر؛ تعطيل ضابط عمر التبعية؛ نقل `deno check` بعد Docker.
+- **التبعات:** + CI أقصر وتشخيص أسرع · لا مفاتيح في السجلات. − **إلغاء build جارٍ** قد يُخفي نتيجة وسيطة (مقبول: النتيجة الأخيرة هي الحكم).
+- **معايير المراجعة:** أي فحص جديد ثقيل · ترقية Deno/CLI.
+- **المراجع:** `.github/workflows/db-tests.yml`.
+
+---
+
+## ADR-0012 — حاضنة pgTAP في سكيما tests، وتوكيدات عليا، وترتيب البذر
+
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted
+- **السياق:** ثلاثة أعطال قياسية ظهرت فعلاً: (1) Helpers في سكيما `tests` بلا منح ⇒ فشل كل اختبار يستدعيها؛ (2) **`EXECUTE` داخل `DO` يُهدر نتائج TAP** ⇒ توكيدات لا تُعدّ؛ (3) CI يبذر البيئة **قبل** pgTAP ⇒ اختبار «الصف غائب» يفشل ظلماً.
+- **القرار:**
+  - **`0000_pgtap_setup.sql`** يُنشئ الامتداد وسكيما `tests` والـhelpers **خارج معاملة الاختبار** (لتبقى)، **ويمنح USAGE/EXECUTE** عليها.
+  - **`0005_per_role_visibility.sql`**: جدول مؤقت يجمع النتائج داخل الحلقة، ثم **توكيدات TAP عليا** خارجه ⇒ **12 توكيداً تُعدّ فعلاً**.
+  - **`0012_seed_guard.sql`** يفحص **مدخلات قرار الحارس** (غياب/`NULL`/إنتاج) لا غياب الصف بعد البذر.
+  - **`0003_aal1_rejected.sql`** يلتقط `admin_user` **قبل** تبديل الدور · **`0010_chain_integrity.sql`** يوكّد تحت جلسة aal2 المخوّلة **قبل** `as_superuser`.
+  - **`FOREACH … IN ARRAY` بمتغيّر مصفوفة** لا `SELECT` مباشر.
+- **البدائل:** helpers داخل معاملة كل اختبار (تُلفّ)؛ توكيدات داخل `DO` (تُهدر)؛ اختبار الحارس على غياب صف يُنشئه CI (فشل كاذب).
+- **التبعات:** + **53 توكيداً تُعدّ وتُبلَّغ** · لا فشل كاذب. − الحاضنة تبقى في القاعدة المحلية (مقبول: stack اختبار).
+- **معايير المراجعة:** أي helper جديد · أي تغيير في ترتيب CI.
+- **المراجع:** `supabase/tests/{0000,0003,0005,0010,0012}_*.sql` · `.github/workflows/db-tests.yml`.
+
+---
+
+## ADR-0013 — منح الدوال الجديدة بمهاجرة جديدة لا بتعديل منفَّذة
+
+- **التاريخ:** 2026-12-17 · **الحالة:** Accepted
+- **السياق:** `0015` أنشأت `private.audit_chain_payload` ومنحت EXECUTE للدوال الأخرى فقط ⇒ `public.verify_audit_chain()` (security invoker) فشل عند استدعاء الحمولة بدور `authenticated`. و«إصلاح» `0015` كان سيخالف قاعدة عدم تعديل مهاجرة منفَّذة ويُنتج انحرافاً بين البيئات.
+- **القرار:**
+  - **مهاجرة جديدة `0016_audit_payload_grant.sql`** تمنح **EXECUTE على `private.audit_chain_payload`** لـ`authenticated` و`service_role`.
+  - **`0015` لم تُمسّ** — قاعدة عامة: **أي منح/تصحيح لاحق على كائن أنشأته مهاجرة منفَّذة يُسلَّم بمهاجرة جديدة**.
+  - القاعدة تسري على المنح والدوال والسياسات على السواء.
+- **البدائل:** تعديل `0015` (انحراف بيئات)؛ جعل الدالة `security definer` (صلاحية زائدة)؛ كشف سكيما `private` (سطح نداء).
+- **التبعات:** + تاريخ مهاجرات قابل للتتبع · صفر انحراف. − عدد المهاجرات ينمو (16) — مقبول ومقصود.
+- **معايير المراجعة:** لا — قاعدة عملية دائمة.
+- **المراجع:** `0016_audit_payload_grant.sql` · `AGENT_RULES §1.2`.
+```
+
+===============================================
+### FILE: docs/DATABASE_SCHEMA.md
+===============================================
+
+```
+# DATABASE_SCHEMA — الطبقة 0 (AD09)
+
+> **مُطابَق للتنفيذ المُنجَز:** **16 مهاجرة (0001–0016)** · **15 ملف pgTAP / 53 توكيداً · PASS**.
+> **13 جدولاً · صفر جدول تطبيق.** الطبقة 1 لـMobile P18، الطبقة 2 لـAD25.
+> **مستودع عام:** لا أسرار ولا بيانات حقيقية.
+
+---
+
+## 1) السكيمات والامتدادات
+
+| السكيما | الغرض | مكشوفة لـPostgREST |
+|---|---|---|
+| `public` | جداول الطبقة 0 الـ13 + مناظير `my_*` + `verify_audit_chain()` | **نعم** |
+| **`private`** | `has_permission` · `has_role` · `audit_chain_assign` · `audit_chain_payload` · `audit_forbid_mutation` · `enforce_*_sod` · `staff_invitation_ttl_days` · `staff_invitations_set_expiry` | **لا — ممنوع كشفها** |
+| `extensions` | `pgcrypto` · `pg_trgm` · `unaccent` (+`pgtap` في الاختبارات فقط) | لا |
+| **`tests`** | حاضنة pgTAP: helpers + منح USAGE/EXECUTE | لا |
+| `auth` | يديرها GoTrue | حسب الافتراضي |
+
+**`0001`:** `create extension if not exists … with schema extensions` للثلاثة · `create schema private` · `revoke all on schema private from public` · `grant usage` لـ`authenticated/service_role`.
+**`pgtap` لا يُنشأ في مهاجرة إنتاج** — يُنشئه `0000_pgtap_setup.sql`.
+
+---
+
+## 2) ERD
+
+```mermaid
+erDiagram
+  staff_profiles ||--o{ staff_role_assignments : "holds"
+  roles          ||--o{ staff_role_assignments : "granted as"
+  roles          ||--o{ role_permissions       : "bundles"
+  permissions    ||--o{ role_permissions       : "included in"
+  staff_profiles ||--o{ access_grants          : "requests JIT"
+  permissions    ||--o{ access_grants          : "elevates to"
+  staff_profiles ||--o{ staff_invitations      : "invited by"
+  roles          ||--o{ staff_invitations      : "offered role"
+  staff_profiles ||--o{ login_events           : "signs in"
+  staff_profiles ||--o{ audit_logs             : "acts"
+  policy_versions ||--o{ system_settings       : "active version"
+
+  staff_profiles {
+    uuid id PK
+    uuid user_id UK
+    text display_name
+    staff_status status
+    bool mfa_required
+    data_origin data_origin
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  roles {
+    text id PK
+    text label_key
+    bool is_privileged
+    bool is_executive
+  }
+  permissions {
+    text id PK
+    module_key module
+    text resource
+    text action
+    bool is_sensitive
+    text label_key
+  }
+  role_permissions {
+    text role_id PK
+    text permission_id PK
+  }
+  staff_role_assignments {
+    uuid id PK
+    uuid staff_id FK
+    text role_id FK
+    text_arr regions
+    timestamptz starts_at
+    timestamptz ends_at
+    timestamptz revoked_at
+    uuid revoked_by FK
+    uuid granted_by FK
+    uuid second_approver_id FK
+    text reason_key
+    timestamptz created_at
+  }
+  access_grants {
+    uuid id PK
+    uuid staff_id FK
+    text permission_id FK
+    access_grant_status status
+    text reason_key
+    timestamptz requested_at
+    timestamptz starts_at
+    timestamptz expires_at
+    timestamptz revoked_at
+    uuid approved_by FK
+    timestamptz created_at
+  }
+  sod_rules {
+    text id PK
+    sod_rule_kind kind
+    sod_action_arr actions
+    text code
+    bool allow_override
+  }
+  staff_invitations {
+    uuid id PK
+    text email
+    uuid invited_by FK
+    text role_id FK
+    text_arr regions
+    invitation_status status
+    text token_hash
+    timestamptz expires_at
+    timestamptz accepted_at
+    timestamptz revoked_at
+    timestamptz created_at
+  }
+  login_events {
+    uuid id PK
+    uuid staff_id FK
+    login_event_outcome outcome
+    text aal
+    text ip_hash
+    text user_agent_hash
+    timestamptz occurred_at
+    data_origin data_origin
+  }
+  audit_logs {
+    bigint seq PK
+    uuid id UK
+    uuid actor_id
+    text actor_kind
+    text action
+    text target
+    jsonb meta
+    data_origin data_origin
+    timestamptz created_at
+    text prev_hash UK
+    text row_hash UK
+  }
+  audit_anchors {
+    uuid id PK
+    bigint seq UK
+    text row_hash
+    timestamptz anchored_at
+    uuid anchored_by FK
+    text note_key
+  }
+  system_settings {
+    text key PK
+    jsonb value
+    uuid active_policy_version_id FK
+    uuid updated_by FK
+    timestamptz updated_at
+  }
+  policy_versions {
+    uuid id PK
+    text key
+    int version
+    policy_version_status status
+    jsonb value
+    uuid published_by FK
+    timestamptz published_at
+    timestamptz created_at
+  }
+```
+
+> `audit_anchors.seq` **بلا مفتاح أجنبي** إلى `audit_logs` — مرساة مستقلة تُثبت رأس السلسلة ولا تُقيّد الإلحاق.
+
+---
+
+## 3) Enums (`0002` مولَّدة · `0003` محلية)
+
+### 3.1 مولّدة من contracts — يقارنها `0004_enums_match_contracts` حرفياً
+
+| النوع | العدد | المصدر في الـvendor |
+|---|---|---|
+| `admin_role` | **12** | `permissions/roles.js → ADMIN_ROLES` |
+| `module_key` | **17** | `permissions/catalog.js → MODULE_KEYS` |
+| `sod_action` | **4** | `sod/rules.js → SOD_ACTIONS` |
+| `sod_rule_kind` | **5** | مشتق من `SOD_RULES[].kind` (distinct مرتّب) |
+| `data_origin` | **2** | `schemas/common.js → DataOriginSchema.options` |
+
+**لا قيمة تُكتب يدوياً.** المولّد يُخرج `create type … as enum (…)`، والمولّد **يرفض الكتابة فوق `0002` قائم** ويكشف الانحراف.
+
+### 3.2 محلية معلَنة (بنيوية لا سياسة)
+
+| النوع | القيم |
+|---|---|
+| `staff_status` | `invited` · `active` · `suspended` · `disabled` |
+| `invitation_status` | `pending` · `accepted` · `expired` · `revoked` |
+| `access_grant_status` | `requested` · `active` · `expired` · `revoked` |
+| `policy_version_status` | `draft` · `published` · `superseded` |
+| `login_event_outcome` | `success` · `failure` |
+
+**لا مدة ولا نصاب ولا عتبة في أي نوع.** الاستثناء الوحيد المحسوم: **مدة الدعوة 7 أيام** — وهي **في السياسة لا في النوع** (§9).
+
+---
+
+## 4) الجداول — قيود جوهرية (`0004`–`0006`)
+
+| الجدول | قيود |
+|---|---|
+| `staff_profiles` | `user_id` **UNIQUE** → `auth.users(id)` · **لا INSERT/UPDATE لـ`authenticated`** (الإنشاء بدعوة Edge فقط) |
+| `roles` / `permissions` / `role_permissions` | بذرة مولّدة · PK مركّب للربط · **لا كتابة لـ`authenticated`** |
+| `staff_role_assignments` | `ends_at > starts_at` · `revoked_at ⇒ revoked_by` · **trigger قاعدة الشخصين** · **trigger منع منح النفس** · **trigger حصرية Auditor** |
+| `access_grants` | `expires_at > starts_at` · **لا default رقمي للمدة** · `reason_key` إلزامي · trigger يفرض `approved_by ≠ staff_id` ونافذة زمنية عند `active` |
+| `sod_rules` | **`check (allow_override = false)`** — لا مسار تجاوز حتى لـ`super_admin` |
+| `staff_invitations` | **`token_hash` فقط** · فهرس فريد جزئي على `email where status='pending'` · **`expires_at` يضبطه trigger السياسة** |
+| `login_events` | **`ip_hash`/`user_agent_hash` فقط** — لا IP ولا UA خام |
+| `audit_logs` / `audit_anchors` | §8 · **إلحاق فقط** |
+| `system_settings` | `key` PK · صف `environment` **لا تُنشئه مهاجرة** · صف `staff_invitation` من `0014` |
+| `policy_versions` | `UNIQUE(key, version)` · `version > 0` |
+
+**النطاق الجغرافي:** `regions text[]` — **فارغة ⇒ نطاق عام**، غير فارغة ⇒ قصر. تُفحص داخل `private.has_permission`.
+
+---
+
+## 5) الدوال
+
+### 5.1 `private` — SECURITY DEFINER · `SET search_path = ''` · أسماء مؤهّلة
+
+| الدالة | المهاجرة | الغرض |
+|---|---|---|
+| `has_permission(text, text)` | 0007 | aal2 + تعيين ساري (زمن/نطاق) + JIT ساري |
+| `has_role(text)` | 0007 | aal2 + تعيين ساري |
+| `audit_chain_assign()` | 0011 · **استُبدلت في 0015** | قفل استشاري + `prev_hash` + `row_hash` |
+| **`audit_chain_payload(audit_logs)`** | **0015** | **التطبيع الوحيد** — يستدعيه الكاتب والمتحقق |
+| `audit_forbid_mutation()` | 0011 | يرفع استثناءً على UPDATE/DELETE/TRUNCATE |
+| `enforce_role_assignment_sod()` | 0012 | شخصان · منع منح النفس · حصرية Auditor |
+| `enforce_access_grant_sod()` | 0012 | سبب إلزامي · `approved_by ≠ staff_id` · نافذة |
+| **`staff_invitation_ttl_days()`** | **0014** | يقرأ السياسة · **fail-closed** |
+| **`staff_invitations_set_expiry()`** | **0014** | يضبط `expires_at` متجاوزاً قيمة العميل |
+
+**كل دالة:** `revoke all … from public` ثم منح صريح. **`0016`** يمنح EXECUTE على `audit_chain_payload` لـ`authenticated/service_role` (**بمهاجرة جديدة — ADR-0013**).
+
+### 5.2 `public`
+
+| الكائن | المهاجرة | الخصائص |
+|---|---|---|
+| `my_role_assignments` | 0013 | **`security_invoker = true`** · صفوف المستدعي فقط |
+| `my_permissions` | 0013 | **`security_invoker = true`** · `(permission_id, regions)` للتعيينات السارية |
+| **`verify_audit_chain()`** | **0015** | **`security invoker`** + فحص `audit.integrity.verify` داخلياً ⇒ يعيد `{ ok, length, headHash, brokenAtSeq }` |
+
+---
+
+## 6) مصفوفة السياسات (`0008` + `0009`)
+
+**كل جدول:** `enable row level security`. **`staff_role_assignments`: ENABLE بلا FORCE** (ADR-0006).
+**`0008`** ينشئ سياسة **`aal2_required` `AS RESTRICTIVE`** على **الـ13** عبر متغيّر `tables text[]`.
+
+| الجدول | RESTRICTIVE aal2 | قراءة | كتابة |
+|---|---|---|---|
+| `staff_profiles` | ✅ | صفّ المستخدم + `users.profile.read` | **لا شيء** |
+| `roles` · `permissions` · `role_permissions` · `sod_rules` | ✅ | `using (true)` | لا شيء |
+| `staff_role_assignments` | ✅ | **صفوفي (بلا الدالة)** + `rbac.role.read` | `rbac.role.assign` (insert/update) |
+| `access_grants` | ✅ | صفوفي + `rbac.grant.read` | طلب ذاتي (`status='requested'`) · اعتماد `rbac.role.assign` |
+| `staff_invitations` | ✅ | `auth.account.read` | `auth.account.update` |
+| `login_events` | ✅ | صفوفي + `auth.session.read` | لا شيء |
+| `audit_logs` | ✅ | `audit.entry.read` | **INSERT فقط** (`audit.entry.append`) |
+| `audit_anchors` | ✅ | `audit.entry.read` | INSERT (`audit.integrity.verify`) |
+| `system_settings` | ✅ | `settings.config.read` | `settings.config.update` |
+| `policy_versions` | ✅ | `settings.policy.read` | `settings.policy.publish` |
+
+**`anon`: لا سياسة ولا منح.**
+
+```
+create policy aal2_required on public.<table>
+  as restrictive for all to authenticated
+  using ((select auth.jwt() ->> 'aal') = 'aal2')
+  with check ((select auth.jwt() ->> 'aal') = 'aal2');
+```
+
+---
+
+## 7) مصفوفة المنح (`0010` + `0016`)
+
+**البداية:** `revoke all on all tables in schema public from anon, authenticated;` (+ sequences + functions).
+
+| الجدول | `authenticated` | `service_role` |
+|---|---|---|
+| `staff_profiles` | **SELECT فقط** | ALL |
+| `roles` · `permissions` · `role_permissions` · `sod_rules` | SELECT | ALL |
+| `staff_role_assignments` · `access_grants` | SELECT · INSERT · UPDATE | ALL |
+| `staff_invitations` | SELECT · UPDATE | ALL |
+| `login_events` | SELECT | ALL |
+| **`audit_logs` · `audit_anchors`** | **SELECT · INSERT فقط** | **SELECT · INSERT فقط** |
+| `system_settings` | SELECT · UPDATE | ALL |
+| `policy_versions` | SELECT · INSERT · UPDATE | ALL |
+
+**`revoke UPDATE, DELETE, TRUNCATE on audit_logs, audit_anchors from public, anon, authenticated, service_role;`**
+**`0016`:** `grant execute on function private.audit_chain_payload(public.audit_logs) to authenticated, service_role;`
+
+---
+
+## 8) سلسلة هاش التدقيق (`0011` + `0015`)
+
+**التكوين:** أول صف `prev_hash = repeat('0', 64)`.
+
+**BEFORE INSERT:**
+1. `perform pg_advisory_xact_lock(hashtext('public.audit_logs.chain')::bigint);`
+2. آخر `row_hash` بـ**`order by seq desc limit 1`** (لا `r.seq` — غامض داخل حلقة).
+3. `canonical = private.audit_chain_payload(NEW)` — **`jsonb_build_object` يرتّب المفاتيح حتمياً**.
+4. `row_hash = encode(extensions.digest(prev_hash || canonical, 'sha256'), 'hex')`.
+
+**الحمولة:** `id · actor_id · actor_kind · action · target · meta · data_origin · created_at`.
+
+**منع التعديل:** REVOKE + trigger BEFORE UPDATE/DELETE (لكل صف) وTRUNCATE (لكل عبارة) على الجدولين.
+
+**التحقق:** `public.verify_audit_chain()` يعيد الحساب من التكوين ويقارن `prev_hash` بالسلسلة و`row_hash` بالمُعاد حسابه ⇒ أول انحراف في `brokenAtSeq`.
+
+---
+
+## 9) حارس البذر ومدة الدعوة (`seed.sql` + `0014`)
+
+**الحارس (قبل أي إدراج):** صف `environment` مفقود أو `value is null` ⇒ `raise exception 'seed refused: …'` · `is_production ≠ false` ⇒ رفض · `allow_seed ≠ true` ⇒ رفض · كل إدراج **idempotent**.
+
+**البذر كتالوجي:** **12 دوراً · 152 صلاحية · 528 ربطاً · 5 قواعد SoD** · **صفر صف مستخدم**.
+
+**مدة الدعوة (ADR-0010):** `policy_versions('staff_invitation', v1, published, {"ttlDays":7})` + `system_settings` بمؤشّر النسخة + `staff_invitation_ttl_days()` **fail-closed** + trigger يضبط `expires_at` ⇒ **7 أيام**، وتغيير السياسة يغيّرها **بلا نشر كود**.
+
+---
+
+## 10) الفهارس وخريطة الاختبارات (15 ملفاً · 53 توكيداً)
+
+**فهارس:** `staff_role_assignments(staff_id, role_id)` + فهرس جزئي للساري · `access_grants(staff_id, status)` · `audit_logs(seq desc)` · `login_events(staff_id, occurred_at desc)` · فهرس فريد جزئي على `staff_invitations(email) where pending` · `pg_trgm` على `staff_profiles.display_name` · `unaccent` للبحث الإداري.
+
+| الملف | توكيدات | يقيس |
+|---|---|---|
+| `0000_pgtap_setup` | 1 | امتداد + سكيما `tests` + helpers + **منح USAGE/EXECUTE** |
+| `0001_rls_enabled` | 2 | **صفر جدول بلا RLS** · **13 جدولاً** |
+| `0002_grants_matrix` | 4 | anon صفر · لا تعديل تدقيق · `staff_profiles` SELECT فقط |
+| `0003_aal1_rejected` | 3 | aal1 مرفوض · aal2 مقبول (**التقاط المعرّف قبل التبديل**) |
+| `0004_enums_match_contracts` | 5 | `enum_range` = مصفوفات contracts |
+| `0005_per_role_visibility` | 12 | RLS يوافق الكتالوج لكل دور (**جدول مؤقت + توكيدات عليا**) |
+| `0006_sod_enforced` | 4 | شخصان · حصرية Auditor · لا تجاوز لـsuper_admin |
+| `0007_no_self_grant` | 2 | منع منح النفس |
+| `0008_assignments_readable` | 2 | **لا `42P17`** · منظور `my_role_assignments` |
+| `0009_audit_immutable` | 3 | UPDATE/DELETE/TRUNCATE مرفوضة |
+| `0010_chain_integrity` | 4 | 64 صفراً · سلسلة سليمة · `verify_audit_chain` (**تحت aal2 قبل `as_superuser`**) |
+| `0011_chain_no_fork` | 2 | لا تفرّع تحت دفعة إدراجات |
+| `0012_seed_guard` | 3 | **مدخلات قرار الحارس** (CI يبذر قبل pgTAP) |
+| `0013_allowed_write_returns` | 2 | كتابة مسموحة بـ**`RETURNING`** |
+| `0014_invitation_ttl_policy` | 4 | **7 أيام + تغيير السياسة ⇒ 14** |
+| **المقيس** | **53** | **`Result: PASS`** |
+
+**التبديل:** `tests.as_staff(user_id, aal)` يضبط `role` + **`request.jwt.claims`** (JSON كامل) + `request.jwt.claim.sub` · `tests.as_superuser()` يعيد `postgres`.
+**الحاضنة:** `tests.make_staff` · `tests.user_of` · `tests.bootstrap_admin` (ثلاثة موظفين لتحقيق قاعدة الشخصين) · `tests.grant_role`.
+```
+
+===============================================
+### FILE: docs/SUPABASE_PROJECT_SETUP.md
+===============================================
+
+```
+# SUPABASE_PROJECT_SETUP — التهيئة والتشغيل
+
+> **توثيق فقط في AD09.** **لا مشروع سحابي يُنشأ الآن**؛ الإنشاء الفعلي في **AD26/AD31**.
+> **مستودع عام:** لا مفتاح ولا `service_role` ولا URL مشروع حقيقي في هذا الملف.
+
+---
+
+## 1) ما يعمل الآن: الـstack المحلي في CI
+
+| العنصر | القيمة | المصدر |
+|---|---|---|
+| Supabase CLI | **3.6.0** — مثبّت دقيقاً، **لا `latest`** | `ad09-scan.txt` + `db-tests.yml` |
+| Node.js | **v26.14.0** | `ad09-scan.txt` |
+| Deno (CI) | **`v2.x`** (`denoland/setup-deno@v2`) | `db-tests.yml` |
+| Docker | مطلوب لـ`supabase start` | `ad09-scan.txt` |
+| zod في Edge | **`npm:zod@4.6.7`** | `ad09-scan.txt` |
+| supabase-js في Edge | **`npm:@supabase/supabase-js@2.120.1`** | `.d.ts` للحزمة المثبتة |
+
+### 🔴 التهيئة `config.jsonc` — لا `config.toml`
+
+**CLI 3.6.0 يولّد `config.jsonc`.** استُخدم المولَّد من `supabase init` بعد ضبط:
+
+| المفتاح | القيمة | السبب |
+|---|---|---|
+| `project_id` | `azib-backend` | معرّف محلي |
+| `api.auto_expose_new_tables` | **`false`** | لا كشف تلقائي لأي جدول جديد |
+| `[api]` schemas | `public` فقط | **`private` ممنوع كشفها** (وكذلك `pgrst.db_schemas`) |
+| **`[auth.mfa.totp] enroll_enabled`** | **`true`** | **افتراضه `false`** ⇒ بلا تفعيله **aal2 غير قابل للوصول** |
+| **`[auth.mfa.totp] verify_enabled`** | **`true`** | بدونه كل سياسة RESTRICTIVE ترفض كل شيء |
+| `[auth.mfa] max_enrolled_factors` | `10` (الافتراضي) | يُترك |
+| **`db.seed.enabled`** | **`false`** | `supabase start` كان سيبذر افتراضياً |
+| `db.seed.sql_paths` | `["./seed.sql"]` | البذر يُمرَّر صراحةً في CI |
+
+### تسلسل CI (workflow واحد)
+
+1. checkout · setup-node (`.nvmrc`) · setup-cli **3.6.0** · `permissions: contents: read`.
+2. clone `azib-contracts` عند **`v0.1.0`** · `npm ci` فيها (`prepare` يبني `dist`).
+3. **`sync-contracts.mjs` + `check-contracts-vendor.mjs`** ⇒ 10 وحدات + checksum.
+4. **`denoland/setup-deno@v2` (`v2.x`) ثم `deno check` للدوال الثلاث** — **الفحص الرخيص قبل Docker**.
+5. **`generate-seed.mjs`** ⇒ `0002_enums.sql` + `seed.sql`.
+6. `supabase stop || true` ثم **`supabase start`** — **المخرجات محجوبة عند النجاح ومُفلترة عند الفشل** (تطبع مفاتيح محلية).
+7. **اختبار سلبي:** `db reset --sql-paths seed.sql` **يجب أن يفشل** + **`grep "seed refused"`** ⇒ يفشل CI على أي سبب آخر.
+8. **`db reset --sql-paths ci/environment.sql --sql-paths seed.sql`** ⇒ مهاجرات + بذر.
+9. **`supabase test db`** ⇒ 15 ملفاً / 53 توكيداً.
+10. **`supabase gen types typescript --local > build/database.types.ts`** ⇒ **artifact**.
+
+**`concurrency: cancel-in-progress: true`** · **لا `continue-on-error` على أي بوابة**.
+
+---
+
+## 2) MFA — إلزامي وإلا aal2 غير قابل للوصول
+
+**TOTP مجاني ومُمكَّن على كل المشاريع افتراضياً**، لكن **مفتاحَي `config` افتراضهما `false`** ⇒ تفعيلهما صراحةً حاجز تشغيلي لا تحسين.
+
+**تدفق الموظف:** `mfa.enroll({ factorType:'totp' })` ⇒ `mfa.challenge` ⇒ `mfa.verify` ⇒ `mfa.getAuthenticatorAssuranceLevel()` = `aal2`.
+**التسجيل والنداء من `azib-admin` (AD07)** — لا واجهة هنا. **Phone MFA مدفوع ⇒ معطّل.**
+
+---
+
+## 3) الإنشاء اليدوي للمشروع السحابي (AD26/AD31 — لا الآن)
+
+1. من لوحة Supabase: **New project** باسم مؤسسي، منطقة قريبة من السوق المستهدف.
+2. خطة **Free** أولاً؛ لا ميزة مدفوعة شرطاً في المسار الأساسي.
+3. تسجيل **Project ref** (معرّف عام) في الوثائق — **لا مفتاح**.
+4. **Authentication:** تفعيل Email · **MFA → TOTP مفعّل** · Phone MFA **معطّل**.
+5. **API:** Exposed schemas = `public` فقط · **`private` ممنوع** · مراجعة `pgrst.db_schemas` · **`auto_expose_new_tables=false`**.
+6. **Extensions:** `pgcrypto` · `pg_trgm` · `unaccent`. **`pgtap` لا يُفعّل في إنتاج.**
+7. `supabase link --project-ref <ref>` (ينفّذه المالك).
+8. **`supabase db push`** بعد مراجعة كل ملف من الـ16. **لا تعديل لمهاجرة منفَّذة** — جديدة دائماً.
+9. **البذر: لا يُشغَّل في الإنتاج إطلاقاً.** الحارس يرفضه، وصف `environment` لا يُدرج هناك.
+10. **Edge Secrets:** `supabase secrets set …` — **المفتاح الخدمي هنا فقط**.
+11. **النشر:** `supabase functions deploy invite-staff assign-role verify-audit-chain`.
+12. **`additional_redirect_urls`** قبل أي `redirectTo` في الدعوات (مؤجّل من AD09).
+
+---
+
+## 4) إدارة الأسرار
+
+| السر | المكان | ممنوع في |
+|---|---|---|
+| `service_role` key | **Edge Secrets / GitHub Secrets** | المستودع · الوثائق · حزمة العميل · **سجلات CI** |
+| `anon` key | متغير عام للعميل | — (عام بالتصميم) |
+| كلمة قاعدة البيانات | Secrets | المستودع |
+| رمز الدعوة | **`token_hash` فقط في القاعدة** | أي تخزين للرمز الخام |
+| `action_link` / `email_otp` | **تُعاد مرة للمستدعي المخوّل** | التسجيل · التخزين |
+
+**`.env.example` عام فقط** (`SUPABASE_PROJECT_REF` · `SUPABASE_URL`).
+**`invite-staff` عميلان:** عميل المستخدم للتحقق عبر `my_*`، ثم **عميل خدمي بلا تمرير JWT المستخدم** للإنشاء.
+
+---
+
+## 5) ما لا نفعله في AD09
+
+- **لا إنشاء مشروع سحابي** ولا `link` ولا `db push` ولا `secrets set`.
+- **لا `service_role` في أي ملف** ولا في مثال ولا في سجل.
+- **لا كشف سكيما `private`** · **لا `pgtap` في مهاجرة إنتاج**.
+- **لا تشغيل بذرة في إنتاج** · **لا `FORCE RLS` على `staff_role_assignments`**.
+- **لا تعطيل ضابط سلسلة توريد** (npm `allow-git` / Deno dependency age).
+- **لا استدعاء HTTP للدوال** — typecheck فقط في AD09.
+```
+
+===============================================
+### FILE: supabase/functions/_shared/layer1-schemas.ts
+===============================================
+
+```
+import { z } from 'zod';
+
+export const DocumentInput = z.object({
+  kind: z.enum(['identity', 'income_proof', 'engagement_proof', 'other']),
+  fileId: z.string().min(1).max(200),
+  fileName: z.string().min(1).max(200),
+  mimeType: z.string().min(1).max(100),
+  sizeBytes: z.number().int().nonnegative(),
+  sha256: z.string().min(16).max(128),
+});
+
+export const SubmitApplicationInput = z.object({
+  programId: z.string().uuid(),
+  requestedAmount: z.number().int().positive(),
+  notes: z.string().max(1000).nullable().optional(),
+  // TRANSIENT: never persisted, never logged. Replaced by server HMACs.
+  identityNumber: z.string().min(1).max(64),
+  phoneNumber: z.string().min(1).max(32),
+  payload: z.unknown(),
+  documents: z.array(DocumentInput).max(12),
+  consentVersion: z.string().min(1).max(40),
+});
+
+export const CreateIntentInput = z.object({
+  programId: z.string().uuid().nullable().optional(),
+  amount: z.number().int().positive(),
+  note: z.string().max(1000).nullable().optional(),
+  anonymous: z.boolean().optional(),
+  idempotencyKey: z.string().min(1).max(120),
+});
+
+export const ConfirmReceiptInput = z.object({
+  disbursementId: z.string().uuid(),
+  outcome: z.enum(['confirmed', 'disputed']),
+  note: z.string().max(1000).nullable().optional(),
+});
+
+export const ValidateUploadInput = z.object({
+  mimeType: z.string().min(1).max(100),
+  sizeBytes: z.number().int().nonnegative(),
+  kind: z.enum(['application-doc', 'partner-verification', 'souk-photo', 'cv', 'avatar']),
+});
+
+export const ExpireOffersInput = z.object({
+  now: z.string().datetime().optional(),
+});
+
+export const WebhookInput = z.object({
+  provider: z.string().min(1).max(40),
+  eventId: z.string().min(1).max(120),
+  donationId: z.string().uuid(),
+  providerReference: z.string().min(1).max(200),
+  outcome: z.enum(['confirmed', 'declined']),
+});
+
+export const EmptyInput = z.object({}).strict();
+
+export type SubmitApplicationInput = z.infer<typeof SubmitApplicationInput>;
+export type DocumentInput = z.infer<typeof DocumentInput>;
+export type CreateIntentInput = z.infer<typeof CreateIntentInput>;
+export type ConfirmReceiptInput = z.infer<typeof ConfirmReceiptInput>;
+export type ValidateUploadInput = z.infer<typeof ValidateUploadInput>;
+export type WebhookInput = z.infer<typeof WebhookInput>;
+export type Fingerprint = { readonly kind: 'identity' | 'phone' | 'document'; readonly fingerprint: string };
+```
+
+===============================================
+### FILE: supabase/functions/submit-application/index.ts
+===============================================
+
+```
+// Atomic submit. Contracts validate the payload and produce the ADVISORY score;
+// server HMACs replace the client-side descriptive fingerprints (#51); ONE SQL
+// RPC performs every write so nothing can diverge.
+//
+// PRIVACY: identityNumber / phoneNumber are TRANSIENT. They are never stored,
+// never logged, and never returned. Only their HMACs are persisted.
+import { hasServiceEnv, serviceClient, userClient } from '../_shared/clients.ts';
+import { resolveAppUser } from '../_shared/app-user.ts';
+import { hasPepper, hmacHex } from '../_shared/hmac.ts';
+import { bearer, fail, json, methodNotAllowed } from '../_shared/http.ts';
+import { SubmitApplicationInput } from '../_shared/layer1-schemas.ts';
+import {
+  ApplicationPayloadSchema,
+  RULES_V1,
+  scoreApplication,
+} from '../_shared/layer1-contracts.ts';
+
+Deno.serve(async (req: Request): Promise<Response> => {
+  if (req.method !== 'POST') return methodNotAllowed();
+  if (!hasServiceEnv()) return fail('SERVER_NOT_CONFIGURED', 503);
+  if (!hasPepper()) return fail('PSEUDONYMISATION_NOT_CONFIGURED', 503);
+  
+  const token = bearer(req);
+  if (!token) return fail('NO_SESSION', 401);
+  const client = userClient(token);
+  const user = await resolveAppUser(client);
+  if (!user) return fail('NO_SESSION', 401);
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return fail('INVALID_JSON', 400);
+  }
+  const parsed = SubmitApplicationInput.safeParse(body);
+  if (!parsed.success) return fail('VALIDATION_FAILED', 400);
+  const input = parsed.data;
+
+  const payloadParsed = ApplicationPayloadSchema.safeParse(input.payload);
+  if (!payloadParsed.success) return fail('PAYLOAD_INVALID', 400);
+
+  const identityHmac = await hmacHex('identity', input.identityNumber);
+  const phoneHmac = await hmacHex('phone', input.phoneNumber);
+  if (identityHmac === null || phoneHmac === null) {
+    return fail('PSEUDONYMISATION_NOT_CONFIGURED', 503);
+  }
+
+  const documents = [];
+  for (const doc of input.documents) {
+    const fingerprint = await hmacHex('document', doc.sha256);
+    if (fingerprint === null) return fail('PSEUDONYMISATION_NOT_CONFIGURED', 503);
+    documents.push({ ...doc, fingerprint });
+  }
+
+  // Server-side payload: the client's descriptive hashes are REPLACED.
+  const payload = {
+    ...payloadParsed.data,
+    applicant: {
+      ...payloadParsed.data.applicant,
+      identityHash: identityHmac,
+      phoneHash: phoneHmac,
+    },
+    documents: documents.map((d) => ({
+      id: d.fileId,
+      kind: d.kind,
+      fileId: d.fileId,
+      fileName: d.fileName,
+      mimeType: d.mimeType,
+      size: d.sizeBytes,
+      sha256: d.fingerprint,
+      uploadedAt: new Date().toISOString(),
+    })),
+  };
+
+  // Dedup signals are read with the service client: clients hold no grant on
+  // dedup_fingerprints. Only booleans/counts leave this boundary.
+  const admin = serviceClient();
+  const probes = [identityHmac, phoneHmac, ...documents.map((d) => d.fingerprint)];
+  const { data: hits, error: hitError } = await admin
+    .from('dedup_fingerprints')
+    .select('kind, fingerprint, subject_id')
+    .in('fingerprint', probes);
+  if (hitError) return fail('DEDUP_LOOKUP_FAILED', 500);
+
+  const rows = hits ?? [];
+  const byOthers = (kind: string, fp: string) =>
+    rows.some((r: { kind: string; fingerprint: string; subject_id: string }) =>
+      r.kind === kind && r.fingerprint === fp && r.subject_id !== user.userId);
+
+  const { data: prior, error: priorError } = await admin
+    .from('assistance_applications')
+    .select('id, status, submitted_at')
+    .eq('applicant_id', user.userId);
+  if (priorError) return fail('PRIOR_LOOKUP_FAILED', 500);
+
+  const priorRows = prior ?? [];
+  const windowMs = RULES_V1.thresholds.rapidResubmissionWindowDays * 86400000;
+  const nowMs = Date.now();
+  const recent = priorRows.filter((r: { submitted_at: string | null }) =>
+    r.submitted_at !== null && nowMs - Date.parse(r.submitted_at) <= windowMs).length;
+  const priorAssistanceCount = priorRows.filter((r: { status: string }) =>
+    r.status === 'approved' || r.status === 'closed').length;
+
+  const evaluation = scoreApplication(
+    {
+      payload,
+      requestedAmount: input.requestedAmount,
+      priorAssistanceCount,
+      signals: {
+        identityDuplicate: byOthers('identity', identityHmac),
+        phoneDuplicate: byOthers('phone', phoneHmac),
+        documentReused: documents.some((d) => byOthers('document', d.fingerprint)),
+        recentSubmissionCount: recent,
+      },
+      now: new Date(),
+    },
+    RULES_V1,
+  );
+
+  const { data, error } = await client.rpc('submit_application', {
+    p_program_id: input.programId,
+    p_requested_amount: input.requestedAmount,
+    p_notes: input.notes ?? null,
+    p_payload: payload,
+    p_documents: documents.map((d) => ({
+      kind: d.kind,
+      file_id: d.fileId,
+      file_name: d.fileName,
+      mime_type: d.mimeType,
+      size_bytes: d.sizeBytes,
+      sha256: d.fingerprint,
+    })),
+    p_evaluation: {
+      ruleVersion: evaluation.ruleVersion,
+      gatePassed: evaluation.gatePassed,
+      gates: evaluation.gates,
+      breakdown: evaluation.breakdown,
+      totalScore: evaluation.totalScore,
+      bandId: evaluation.bandId,
+      flags: evaluation.flags,
+    },
+    p_fingerprints: [
+      { kind: 'identity', fingerprint: identityHmac },
+      { kind: 'phone', fingerprint: phoneHmac },
+      ...documents.map((d) => ({ kind: 'document', fingerprint: d.fingerprint })),
+    ],
+    p_consent_version: input.consentVersion,
+  });
+  if (error) return fail('SUBMIT_FAILED', 409, error.code ?? undefined);
+
+  // The score is NEVER returned to the applicant (scoreVisibility: 'hidden').
+  return json({ ok: true, application: data }, 201);
+});
+```
+
+===============================================
+### FILE: supabase/tests/0032_submit_application_rpc.sql
+===============================================
+
+```
+create extension if not exists pgtap with schema extensions;
+begin;
+select plan(7);
+
+select tests.make_user() as applicant \gset
+select tests.make_program() as program \gset
+
+select tests.as_user(:'applicant', 'aal1');
+
+select isnt_empty(
+  format($f$
+    select public.submit_application(
+      %L::uuid, 100000::bigint, 'note',
+      '{"declarations":{"publicationConsent":true}}'::jsonb,
+      '[{"kind":"identity","file_id":"f1","file_name":"id.pdf","mime_type":"application/pdf","size_bytes":1000,"sha256":"%s"}]'::jsonb,
+      '{"ruleVersion":"eligibility-v1","gatePassed":true,"gates":[],"breakdown":[],"totalScore":70,"bandId":"partial","flags":[]}'::jsonb,
+      '[{"kind":"identity","fingerprint":"%s"}]'::jsonb,
+      'draft-1'
+    ) $f$,
+    :'program', repeat('a', 64), repeat('b', 64)),
+  'an authenticated applicant can submit atomically'
+);
+
+select is(
+  (select count(*)::int from public.assistance_applications
+    where applicant_id = :'applicant' and status = 'submitted'),
+  1, 'the application is submitted, not draft'
+);
+select ok(
+  (select reference_number like 'AZIB-%' from public.assistance_applications
+    where applicant_id = :'applicant'),
+  'the reference is server-minted, never AZIB-DEMO-'
+);
+select is(
+  (select count(*)::int from public.application_documents d
+     join public.assistance_applications a on a.id = d.application_id
+    where a.applicant_id = :'applicant'),
+  1, 'the document was written in the same transaction'
+);
+
+-- The advisory table is GRANT-DENIED to authenticated (0023), so Postgres
+-- raises 42501 BEFORE any policy runs. A count/is_empty assertion is the wrong
+-- mechanism here (ADR-0009). The DENIAL is proven with throws_ok, and the
+-- WRITE is proven separately below under a role that holds the grant.
+-- Do NOT grant SELECT to authenticated: that would break scoreVisibility.
+select throws_ok(
+$$ select * from public.eligibility_assessments $$,
+'42501', null,
+'the applicant holds no grant on the advisory evaluation'
+);
+select throws_ok(
+format($f$ select public.submit_application(%L::uuid, 999999999::bigint, null,
+'{"declarations":{}}'::jsonb, '[]'::jsonb, null, '[]'::jsonb, 'draft-1') $f$, :'program'),
+'22023', 'AMOUNT_OUT_OF_RANGE',
+'an amount outside the program window is refused'
+);
+select tests.as_superuser();
+-- Written in the SAME transaction by the SECURITY DEFINER RPC.
+select is(
+(select count(*)::int from public.eligibility_assessments e
+join public.assistance_applications a on a.id = e.application_id
+where a.applicant_id = :'applicant'),
+1, 'the advisory assessment was written in the same transaction'
+);
+select * from finish();
+rollback;
+```
+
+===============================================
+### FILE: supabase/migrations/0017_layer1_enums.sql
+===============================================
+
+```
+-- GENERATED by scripts/generate-layer1-enums.mjs from azib-contracts.
+-- DO NOT EDIT BY HAND. Regenerate only into a NEW migration after a tag bump.
+-- source tag: v0.1.0
+
+create type public.application_status as enum ('draft', 'submitted', 'under_review', 'info_required', 'committee_review', 'approved', 'rejected', 'waitlisted', 'suspended', 'withdrawn', 'closed');
+create type public.appeal_status as enum ('none', 'open', 'resolved');
+create type public.disbursement_axis_status as enum ('none', 'proposed', 'approved', 'paid_recorded', 'confirmed');
+create type public.finance_disbursement_status as enum ('pending', 'proposed', 'approved', 'paid_recorded', 'confirmed', 'disputed', 'rejected');
+create type public.donation_status as enum ('pending', 'confirmed', 'declined', 'intent_created', 'provider_pending', 'provider_confirmed', 'verified', 'cancelled');
+create type public.program_status as enum ('draft', 'open', 'closed', 'archived');
+create type public.program_kind as enum ('grant', 'partial', 'qard_hasan', 'in_kind', 'donor_contribution');
+create type public.profile_gender as enum ('male', 'female', 'unspecified');
+create type public.marital_status as enum ('single', 'engaged', 'married', 'divorced', 'widowed');
+create type public.application_document_kind as enum ('identity', 'income_proof', 'engagement_proof', 'other');
+```
+
+===============================================
+### FILE: supabase/migrations/0027_privacy_threshold.sql
+===============================================
+
+```
+-- GENERATED by scripts/generate-layer1-part2.mjs from azib-contracts.
+-- DO NOT EDIT BY HAND. The value comes from privacy/suppression.ts.
+-- source tag: v0.1.0
+
+create or replace function private.small_number_threshold()
+returns integer
+language sql immutable set search_path = ''
+as $$
+  select 10;
+$$;
+
+revoke all on function private.small_number_threshold() from public;
+grant execute on function private.small_number_threshold() to authenticated, service_role;
+```
+
+===============================================
+### FILE: supabase/migrations/0028_layer1_domain_enums.sql
+===============================================
+
+```
+-- GENERATED by scripts/generate-layer1-part2.mjs from azib-contracts.
+-- DO NOT EDIT BY HAND. Regenerate only into a NEW migration after a tag bump.
+-- source tag: v0.1.0
+
+create type public.partner_status as enum ('draft', 'verified', 'suspended', 'pending_verification', 'rejected', 'expired');
+create type public.offer_status as enum ('draft', 'active', 'expired', 'in_review', 'approved', 'rejected', 'cancelled');
+create type public.offer_discount_type as enum ('percent', 'fixed', 'gift', 'service');
+create type public.offer_audience as enum ('everyone', 'beneficiaries', 'engaged');
+create type public.souk_status as enum ('available', 'reserved', 'claimed', 'draft', 'pending_review', 'handed_over', 'withdrawn', 'expired', 'rejected');
+create type public.souk_condition as enum ('new', 'good', 'acceptable');
+create type public.souk_delivery_method as enum ('self_pickup', 'donor_delivers', 'volunteer_help');
+create type public.job_status as enum ('draft', 'open', 'closed', 'pending_review', 'expired', 'rejected');
+create type public.job_work_type as enum ('daily', 'professional', 'freelance', 'internship');
+create type public.job_schedule as enum ('full_time', 'part_time', 'shifts', 'flexible');
+create type public.job_application_method as enum ('in_app', 'external_instructions');
+create type public.volunteer_status as enum ('active', 'inactive');
+create type public.volunteer_help_type as enum ('donation_delivery', 'wedding_coordination', 'partner_visits');
+create type public.wedding_status as enum ('draft', 'open', 'closed', 'completed', 'planning', 'agreed', 'cancelled');
+create type public.notification_priority as enum ('low', 'normal', 'high', 'urgent');
+create type public.plan_category as enum ('mahr', 'housing', 'furniture', 'appliances', 'clothing', 'gold', 'ceremony', 'photography', 'hospitality', 'extra');
+create type public.checklist_item_state as enum ('purchased', 'available', 'needed', 'optional');
+```
+
+===============================================
+### FILE: contracts-vendor/manifest.json
+===============================================
+
+```
+{
+  "name": "azib-contracts",
+  "version": "0.1.0",
+  "tag": "v0.1.0",
+  "commit": "72ba151e8c96fe8d87c5b757af6ebe2870ef2e54",
+  "source": "git+https://github.com/alhjry0o/azib-contracts.git#v0.1.0",
+  "entries": [
+    "dto/reason-required",
+    "eligibility/rules.v1",
+    "eligibility/score-application",
+    "permissions/catalog",
+    "permissions/index",
+    "permissions/roles",
+    "schemas/admin/audit-event",
+    "schemas/admin/settings-policy",
+    "schemas/application-payload",
+    "schemas/common",
+    "schemas/disbursement",
+    "schemas/donation",
+    "sod/evaluate",
+    "sod/index",
+    "sod/rules",
+    "state-machines/disbursement-machine",
+    "state-machines/guards",
+    "state-machines/offer-machine"
+  ],
+  "files": {
+    "dto/reason-required.d.ts": "0de34d2d85d63a65b76834764012d7c07beb7d519f71f90afb0bae9d209a2115",
+    "dto/reason-required.js": "4ecf2c5983f67778d25a0184e1a53c8b2499e6989df8c3d878a66e807b73233d",
+    "eligibility/bands.d.ts": "a569d5adf60c815908766b7e89e83cb513fc7930599b4916331d819d91df7eea",
+    "eligibility/bands.js": "1a91b3aaa2fa59750e7a535e9596a22bd0bd1c15dedbfe462b9129afdc6d3dcb",
+    "eligibility/flags.d.ts": "4cb955a07b060bf38c0c939ba07c02d41b896e73f1be15d4697c4806c5540069",
+    "eligibility/flags.js": "50f3d4a700fe40efe0b6921ed564c099f5892fe8ba6eb9c003db9dff73409785",
+    "eligibility/gates.d.ts": "329d51c2278ad0251b2e56994061643730af5065446d87554642a92d2e28437b",
+    "eligibility/gates.js": "c816509bed459a1c99b0db8d26a49a63525282fe2027c6e2729143eb2c1511bf",
+    "eligibility/rules.types.d.ts": "cf3d6fc438cc31b97e0bbd37e07d20cecf62c0abc0d481960715336e5fcb689e",
+    "eligibility/rules.types.js": "806e71a96fba7a066b4fa1817d70074520c90c2426ebea48dcd37ebd1a64c6ca",
+    "eligibility/rules.v1.d.ts": "fe866b04fe6c3e430ee5e8bffe70941065ae843aa253be90ae31e9f7090075fc",
+    "eligibility/rules.v1.js": "3bf916afaa7d6d5ca34cac24337a1f726a7fe74000a8a97ea8357037acd34bb2",
+    "eligibility/score-application.d.ts": "7a9b47c6b5143f9bd284fe6dfa996b8bc59e9b418a956dcbb3d00f305654bc9a",
+    "eligibility/score-application.js": "700543f717953844a2755f3b0ae1c9ed7a76d6030f749a5d28662b8ef26920ff",
+    "enums/application-status.d.ts": "206d8f02549e0556e57c92b5cb28127067122d73a5aea1e23093f62f41f65440",
+    "enums/application-status.js": "b3811faf9b6f652595759e8c67f46f3dd6110436c1bb4883887274636cf4d683",
+    "enums/disbursement.d.ts": "4315086359cd9336ba81ed22a0038133b942417f1df11a3b725a29f6accbecec",
+    "enums/disbursement.js": "f75d74b6b88d12b546c122b463ec142d596b326ca9d9a7c4d482748870118d42",
+    "errors.d.ts": "5800e65873f69e9d077f660981e40bb71e76e4fa47fafa4d8484affe36848c69",
+    "errors.js": "2c97056cc4b40cf1154a99a542ac10d7cd5299781c4e8d6718e12bb635957349",
+    "permissions/catalog.d.ts": "31a5aceb687403f464a840abd4446ebd7906fe7d752328def2ea40eb25aa51b6",
+    "permissions/catalog.js": "7e9eb5ec8ee221a5c8438c1032cb7c50f52563a38a72ca4c0e2acc68edacfadd",
+    "permissions/index.d.ts": "d5a37a06b1bd829dcc5b7d7c30ed93ff02088523f19d18fb7af61b6d82dd678c",
+    "permissions/index.js": "fabd6c7f1b52ee638414b3a81cb60b2fd0903b976fcba3fd42212d082f8b3123",
+    "permissions/roles.d.ts": "f6308f786dbb90de74fbfa3daa994cf365c15a3befa3cf1128e61bea6e7e228d",
+    "permissions/roles.js": "2caad410cb44d80741f4ef0625dc472903afc8ccd3c62bea662e764cace8443e",
+    "result.d.ts": "0a4616f752e8050d334140f14a82c550474a8d2acd4bff9b5a71c11a00e2dad4",
+    "result.js": "072899656080e3e196163e6c226a3ab4c090725adbf67d8bd2ca559c68b68afd",
+    "schemas/admin/audit-event.d.ts": "cd088481334defc328738ebbbad9916a33f8411a03fcb68e89a85e030ac217e8",
+    "schemas/admin/audit-event.js": "01842091e82bbdc3ba045003a106f7133af1c253af09fb32f836fc9510f64644",
+    "schemas/admin/settings-policy.d.ts": "c6d149c8a36a8a151bc2e0f7bf077d52015f09d954a9ce5b5c2ae6758f237512",
+    "schemas/admin/settings-policy.js": "ae07ae149d30bd81b17bce2b543001ca1d42bfd4810165cb1cf410ad63b62eb8",
+    "schemas/application-payload.d.ts": "0d07ecd874435745fa157619b1222b872b1b1c4343a17a1d74693bccd0114e14",
+    "schemas/application-payload.js": "2c2ac99749a4ad0e12a06d33cd04cac4d47bcd0c3ce2c6e0193a5e13c855eb07",
+    "schemas/common.d.ts": "ceaf70e18aaa20844f568d5cc1ef66df6ac1cb22cf9c17475c5940c0128b114d",
+    "schemas/common.js": "e4350f1993e22f1a6a5e0a2d50dc528c202b52cb5f567850ec5ced4e7c707e4d",
+    "schemas/disbursement.d.ts": "d02f63ca3d023a10f2e193cb52323ff85d0a06b37989fefb1f53529961c22e98",
+    "schemas/disbursement.js": "9e0b9151600788f404dfd3138d9cf5c79bd42806aac8a423b914988a6a60e1b0",
+    "schemas/donation.d.ts": "922a1ba836ecc9d4920e1dec2b97a370800f3e2d18cca9a8fae70d9f256d6929",
+    "schemas/donation.js": "325af621eaf0febab860347dd71aeeb94a3718a00aed108ab4382b615a70a838",
+    "sod/evaluate.d.ts": "f6eefc6eb7263fb2526cbe87a67423d1027ca83d6f1c8d4725df1ab7b0a0c2f8",
+    "sod/evaluate.js": "6840b8cfbd6a0cbf7253a4320491a7f5fe8fa2582ef918471e03540999cf7b67",
+    "sod/index.d.ts": "f5128b336c1f2ec630d9a98bed3a23feaad00ddd44f5efaeb8e17cba00c07e2a",
+    "sod/index.js": "af5ac680bb118acd029189761173379a87f50de4bc03f0a511a4b6bc585a5b50",
+    "sod/rules.d.ts": "3d061fd25ce3950e43bdd193af4870ca1467385bf4cb6bb86d9d659e24300bb2",
+    "sod/rules.js": "75b55b3f559233289ef1fe2ea303286aaab931791da7e90ea1153a2e7237b86e",
+    "state-machines/disbursement-machine.d.ts": "0472e64cfb4256cd1e80e89009522e852120b1bca9238994d76a024befcaee14",
+    "state-machines/disbursement-machine.js": "ae31ea84c5f6eceffd3d641eb084e5b314e901e5b57e6938bdd7c219d1b56e88",
+    "state-machines/guards.d.ts": "583904024991e8cfdd8e7e8523b743620714839ffebbf61ddd907678cd173b3f",
+    "state-machines/guards.js": "9a129d0e16a9656c5fb54549401da62f1a256104ad1bb1d6d3e575e83246993e",
+    "state-machines/offer-machine.d.ts": "f9ea983172c5a8e97413f4b37159ab55cac8857e27e9e14bf1857e98d671fef1",
+    "state-machines/offer-machine.js": "173f6bc6d0124e9dfccbff1ca3d23180134fa3d9b38c46b67678164c59f12e55",
+    "types/application.d.ts": "cdfe152ce300d68ea9e8653980a9668586478de5769500ea69f791b0e7a202b6",
+    "types/application.js": "bfc5b5af8e00d7a5de8be93e56853fb22f081acfc9ffa561ff5fe70a1244f748",
+    "types/domain.d.ts": "f159ebd8a68bcd15c1044bf201178f10212391a476a77a7f8e2c4664927c7137",
+    "types/domain.js": "bf3520ad55d3d6154f6ec4ac8be70a167adca862f19f2dc65715bdd725e05eb5"
+  }
+}
+```
+
