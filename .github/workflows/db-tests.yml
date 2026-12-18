@@ -24,19 +24,31 @@ jobs:
       - name: Build contracts
         working-directory: .contracts
         run: npm ci
-      - name: Vendor ten modules and verify checksums
+      - name: Vendor the transitive closure and verify checksums
         run: |
           node scripts/sync-contracts.mjs .contracts
           node scripts/check-contracts-vendor.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contracts-vendor
+          path: contracts-vendor
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Typecheck the three Edge functions (fast gate, before Docker)
+      - name: Typecheck all eleven Edge functions (fast gate, before Docker)
         run: |
           deno check --config supabase/functions/deno.json \
             supabase/functions/invite-staff/index.ts \
             supabase/functions/assign-role/index.ts \
-            supabase/functions/verify-audit-chain/index.ts
+            supabase/functions/verify-audit-chain/index.ts \
+            supabase/functions/submit-application/index.ts \
+            supabase/functions/create-donation-intent/index.ts \
+            supabase/functions/payment-webhook/index.ts \
+            supabase/functions/confirm-disbursement-received/index.ts \
+            supabase/functions/validate-upload/index.ts \
+            supabase/functions/expire-offers/index.ts \
+            supabase/functions/export-user-data/index.ts \
+            supabase/functions/delete-account/index.ts
       - name: Generate enums and catalog seed
         run: node scripts/generate-seed.mjs .contracts
       - name: Generate layer-1 enums
