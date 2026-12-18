@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-const Hex64 = z.string().regex(/^[0-9a-f]{64}$/);
-
 export const DocumentInput = z.object({
   kind: z.enum(['identity', 'income_proof', 'engagement_proof', 'other']),
   fileId: z.string().min(1).max(200),
@@ -64,4 +62,3 @@ export type ConfirmReceiptInput = z.infer<typeof ConfirmReceiptInput>;
 export type ValidateUploadInput = z.infer<typeof ValidateUploadInput>;
 export type WebhookInput = z.infer<typeof WebhookInput>;
 export type Fingerprint = { readonly kind: 'identity' | 'phone' | 'document'; readonly fingerprint: string };
-export type { Hex64 };
