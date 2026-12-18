@@ -4,7 +4,7 @@
 //
 // PRIVACY: identityNumber / phoneNumber are TRANSIENT. They are never stored,
 // never logged, and never returned. Only their HMACs are persisted.
-import { hasServerEnv, serviceClient, userClient } from '../_shared/clients.ts';
+import { hasServiceEnv, serviceClient, userClient } from '../_shared/clients.ts';
 import { resolveAppUser } from '../_shared/app-user.ts';
 import { hasPepper, hmacHex } from '../_shared/hmac.ts';
 import { bearer, fail, json, methodNotAllowed } from '../_shared/http.ts';
@@ -17,9 +17,9 @@ import {
 
 Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return methodNotAllowed();
-  if (!hasServerEnv()) return fail('SERVER_NOT_CONFIGURED', 503);
+  if (!hasServiceEnv()) return fail('SERVER_NOT_CONFIGURED', 503);
   if (!hasPepper()) return fail('PSEUDONYMISATION_NOT_CONFIGURED', 503);
-
+  
   const token = bearer(req);
   if (!token) return fail('NO_SESSION', 401);
   const client = userClient(token);
