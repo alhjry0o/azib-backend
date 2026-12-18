@@ -1,0 +1,7 @@
+supabase/migrations/0022_layer1_rls.sql
+supabase/migrations/0023_layer1_grants.sql
+supabase/migrations/0025_donation_client_write.sql
+supabase/migrations/0038_layer1_rls_p2.sql
+supabase/migrations/0039_layer1_grants_p2.sql
+supabase/migrations/0040_layer1_views.sql
+supabase/migrations/0043_layer0_mobile_audit_settings.sql
