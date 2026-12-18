@@ -3,11 +3,13 @@
 > يُقرأ في بداية كل مرحلة ويُحدَّث في نهايتها قبل إعلانها Done.
 > **مستودع عام:** لا أسرار ولا بيانات شخصية حقيقية.
 
-آخر تحديث: **AD09 — Backend Foundation (مغلقة رسمياً — 2026-12-17).**
-CI أخضر بالكامل بتقرير المالك: **16 مهاجرة (0001–0016)** · **pgTAP: Files=15 · Tests=53 · Result: PASS** · **`deno check` للدوال الثلاث أخضر** · **حارس `contracts-vendor`: 10 وحدات + manifest سليم** · **`supabase gen types typescript --local` أُنتج ورُفع artifact** · **workflow واحد** · **لا مفاتيح في السجلات**.
-**بوابات G1–G5 مغلقة**؛ **G6** تُغلق بعد دمج هذا التوثيق ووضع المالك وسم `gate-G6`.
+آخر تحديث: **P18a — Backend Layer 1 (مغلقة رسمياً — 2026-12-17).**
+CI أخضر بالكامل بتقرير المالك: **49 مهاجرة (0001–0049)** · **pgTAP: Files=38 · Tests=175 · Result: PASS** · **`deno check` للدوال الإحدى عشرة أخضر** · **حارس `contracts-vendor` سليم بالإغلاق الانتقالي** · **`supabase gen types typescript --local` أُنتج ورُفع artifact** · **workflow واحد** · **لا مفاتيح في السجلات**.
+**جداول `public`: 57** = 13 طبقة 0 + **43 طبقة 1** + 1 بنية تحتية (`webhook_events`).
+**بوابات G1–G6 مغلقة**؛ **G7a** تُغلق بعد دمج هذا التوثيق ووضع المالك وسم `gate-G7a`.
 **قيد صادق:** **لا مشروع Supabase سحابي** — التحقق على الـstack المحلي في CI، والإنشاء مؤجّل إلى **AD26/AD31**.
-**قيد صادق:** **الدوال الثلاث لم تُستدعَ HTTPياً بعد** — typecheck فقط؛ اختبار runtime في AD25/AD26.
+**قيد صادق:** **الدوال الإحدى عشرة لم تُستدعَ HTTPياً بعد** — typecheck فقط؛ اختبار runtime في AD25/AD26.
+**قيد صادق:** **ثلاثة مسارات كتابة بلا دالة** في النطاق الثماني (§8 B18) — لم تُضعف المنح لأجلها.
 
 ---
 
@@ -16,108 +18,122 @@ CI أخضر بالكامل بتقرير المالك: **16 مهاجرة (0001–
 | القرار | القيمة المعتمدة | الحالة | المرجع |
 |---|---|---|---|
 | ملكية الطبقة | Schema · المهاجرات · RLS · Edge · التدقيق هنا فقط | مُعتمد | ADR-0001 |
-| **نطاق AD09** | **الطبقة 0 فقط — 13 جدولاً · صفر جدول تطبيق** | مُعتمد | ADR-0002 |
-| استهلاك العقود | **vendor مصغّر 10 وحدات + checksum** · مولّد يقرأ clone شقيقاً · **لا اعتماد Git** | مُعتمد | ADR-0003 |
-| **aal2** | سياسة **`AS RESTRICTIVE`** على كل جدول · `(select auth.jwt()->>'aal') = 'aal2'` | مُعتمد | ADR-0004 |
-| دوال الصلاحية | سكيما **`private` غير مكشوفة** · `SECURITY DEFINER` · `SET search_path = ''` · أسماء مؤهّلة | مُعتمد | ADR-0004 |
-| تفويض Edge | **عميلان في `invite-staff`** · مناظير `my_*` بـ`security_invoker = true` | مُعتمد | ADR-0004 |
-| المنح | **revoke ثم منح صريح** · `anon` صفر منح · **`staff_profiles` SELECT فقط** · اختبار منح | مُعتمد | ADR-0005 |
-| **FORCE RLS** | **ممنوع على `staff_role_assignments`** (دورة `42P17`) | مُعتمد | ADR-0006 |
-| سلسلة التدقيق | `UNIQUE(prev_hash)` + قفل استشاري + 64 صفراً + REVOKE + trigger · **دالة حمولة واحدة مشتركة** | مُعتمد | ADR-0007 |
+| **نطاق AD09** | **الطبقة 0 — 13 جدولاً** | مُعتمد | ADR-0002 |
+| **ملكية الطبقة 1** | **في `azib-backend` لا `azib-mobile`** — تصحيح حوكمة | مُعتمد | **ADR-0021** |
+| استهلاك العقود | **vendor بالإغلاق الانتقالي: 18 مدخلاً ⇒ 28 وحدة (56 ملفاً)** · **لا اعتماد Git** | مُعتمد | ADR-0003 |
+| **aal2** | `AS RESTRICTIVE` على **الطبقة 0 فقط** · **الطبقة 1 بلا aal2** (مالكوها aal1) | مُعتمد | ADR-0004 · ADR-0014 |
+| دوال الصلاحية | سكيما **`private` غير مكشوفة** · `SECURITY DEFINER` · `SET search_path = ''` | مُعتمد | ADR-0004 |
+| تفويض Edge | **عميلان حيث يلزم** · مناظير `my_*` بـ`security_invoker = true` | مُعتمد | ADR-0004 |
+| المنح | **revoke ثم منح صريح** · `anon` على المناظير العامة فقط · **منح عمودية للحالات** | مُعتمد | ADR-0005 · ADR-0016 |
+| **FORCE RLS** | **ممنوع** على `staff_role_assignments` وعلى جداول تقرأها مساعدات DEFINER | مُعتمد | ADR-0006 |
+| سلسلة التدقيق | `UNIQUE(prev_hash)` + قفل استشاري + 64 صفراً + REVOKE + trigger · حمولة واحدة مشتركة | مُعتمد | ADR-0007 |
 | حارس البذر | داخل SQL · **fail-closed** · idempotent · صف `environment` لا تُنشئه مهاجرة | مُعتمد | ADR-0008 |
-| التهيئة | **`config.jsonc`** (CLI 3.6.0) · `auto_expose_new_tables=false` · `db.seed.enabled=false` · TOTP مفعّل صراحةً | مُعتمد | ADR-0008 |
-| مشروع سحابي | **لا مشروع في AD09** · stack محلي في CI · الإنشاء في AD26/AD31 | مُعتمد | ADR-0008 |
-| قياس pgTAP | `is_empty` للمنع بـusing · `throws_ok('42501')` للمنح/check · **`returning` لا `lives_ok`** | مُعتمد | ADR-0009 |
-| **مدة الدعوة** | **7 أيام كسياسة خادم قابلة للتغيير** · trigger يتجاوز قيمة العميل | مُعتمد | **ADR-0010** |
-| **CI** | **workflow واحد** · `cancel-in-progress` · `deno check` قبل Docker · **عمر تبعية Deno محترم** | مُعتمد | **ADR-0011** |
-| **حاضنة pgTAP** | سكيما `tests` + منح · **توكيدات TAP عليا لا داخل `DO`** · البذر قبل pgTAP | مُعتمد | **ADR-0012** |
-| **منح دوال جديدة** | **بمهاجرة جديدة (0016)** — لا تعديل لمهاجرة منفَّذة | مُعتمد | **ADR-0013** |
+| التهيئة | **`config.jsonc`** (CLI 3.6.0) · `auto_expose_new_tables=false` · `db.seed.enabled=false` · TOTP مفعّل | مُعتمد | ADR-0008 |
+| مشروع سحابي | **لا مشروع** · stack محلي في CI · الإنشاء في AD26/AD31 | مُعتمد | ADR-0008 |
+| قياس pgTAP | `is_empty` للمنع بـusing · **`throws_ok('42501')` للمنع بمنح** · `returning` لا `lives_ok` | مُعتمد | ADR-0009 |
+| مدة الدعوة | **7 أيام كسياسة خادم قابلة للتغيير** | مُعتمد | ADR-0010 |
+| CI | **workflow واحد** · `cancel-in-progress` · `deno check` قبل Docker · عمر تبعية Deno محترم | مُعتمد | ADR-0011 |
+| حاضنة pgTAP | سكيما `tests` + منح · **توكيدات TAP عليا لا داخل `DO`** · البذر قبل pgTAP | مُعتمد | ADR-0012 |
+| منح دوال جديدة | **بمهاجرة جديدة** — لا تعديل لمهاجرة منفَّذة | مُعتمد | ADR-0013 |
+| **خريطة الإسقاط** | **34 عقداً ⇒ 43 جدولاً** · **جدول واحد لكل كيان** · الانقسام يحتاج تبريراً | مُعتمد | **ADR-0014** |
+| **Realtime** | كل جدول طبقة 1 **غير سري** في `supabase_realtime` · **32 منشوراً / 12 محجوباً** | مُعتمد | **ADR-0014** |
+| **المناظير العامة** | **استثناء معلَن** من `security_invoker`: منظور مالك يفرض إخفاء الهوية + `real` + حجب | مُعتمد | **ADR-0015** |
+| **الذرّية** | **RPCs `SECURITY DEFINER`** تنفّذ الكتابة متعددة الجداول في معاملة واحدة | مُعتمد | **ADR-0016** |
+| **HMAC خادمي** | Pepper في Secrets الخادم · الهوية/الهاتف/المستند · الخام عابر لا يُخزَّن | مُعتمد | **ADR-0017** |
+| **الحذف** | **أرشفة + إخفاء هوية + إبطال** — لا حذف نهائي · نافذة الاحتفاظ معلّقة | مُعتمد | **ADR-0018** |
+| **webhook** | توقيع + **منع Replay بقيد فريد** · **NotConnected صادق** بلا مزوّد | مُعتمد | **ADR-0019** |
+| **audit/settings للطبقة 1** | **RPC + منظور مقيّد** — لا فتح `audit_logs` ولا `system_settings` | مُعتمد | **ADR-0020** |
 | MFA | **TOTP فقط** (مجاني) · Phone MFA مدفوع ⇒ غير مستخدم | مُعتمد | HRD §1 #11 |
 | pgtap | يُنشئه مُشغّل الاختبارات — **لا مهاجرة إنتاج** | مُعتمد | ADR-0009 |
 
-### 1.1 الحقائق المتحققة من التوثيق الرسمي (بتحقق المالك)
+### 1.1 الحقائق المتحققة (بتحقق المالك من التوثيق/الحزم)
 
 | الحقيقة | القيمة |
 |---|---|
-| `aal` | **`aal1` / `aal2` فقط** · claim مطلوب · القراءة `(select auth.jwt()->>'aal')` |
-| نوع السياسة | **`AS RESTRICTIVE` إلزامي** — Permissive تُدمَج بـ`OR` ولا تفرض aal2 |
-| TOTP | مجاني ومُمكَّن على كل المشاريع افتراضياً · **Phone MFA مدفوع** |
-| واجهات MFA | `mfa.enroll` · `mfa.challenge` · `mfa.verify` · `mfa.getAuthenticatorAssuranceLevel` |
-| **`config`** | **`[auth.mfa.totp] enroll_enabled/verify_enabled` افتراضهما `false`** ⇒ تفعيلهما صراحةً إلزامي وإلا **aal2 غير قابل للوصول** |
-| `[auth.mfa]` | `max_enrolled_factors` افتراضه **10** |
-| pgTAP | `supabase test db` · حد أدنى CLI **v1.11.4** · `supabase/tests/*.sql` · `create extension pgtap with schema extensions` |
-| Deno | التبعيات بـ`npm:` أو `jsr:` |
-| **Admin API** | **`generateLink({ type:'invite', email, options? })`** يُنشئ المستخدم · **لا يرسل بريداً** · يُعيد `properties.hashed_token` · `options` متداخلة (`data`/`redirectTo`) |
-| `inviteUserByEmail` | **مرفوض** — يرسل بريداً ولا يُعيد رمزاً ⇒ يستلزم اختراع `token_hash` |
-| **CLI 3.6.0** | **يولّد `config.jsonc` لا `config.toml`** |
-| `db reset` | `--no-seed` · `--sql-paths` (قابل للتكرار، نسبي إلى `supabase/`، يفرض البذر) |
+| `aal` | **`aal1` / `aal2` فقط** · القراءة `(select auth.jwt()->>'aal')` |
+| نوع السياسة | **`AS RESTRICTIVE` إلزامي** لفرض aal2 — Permissive تُدمَج بـ`OR` |
+| TOTP | مجاني · **`[auth.mfa.totp] enroll_enabled/verify_enabled` افتراضهما `false`** ⇒ تفعيلهما حاجز تشغيلي |
+| pgTAP | `supabase test db` · `supabase/tests/*.sql` · `create extension pgtap with schema extensions` |
+| **Admin API** | `generateLink({type:'invite'})` يُنشئ المستخدم · لا يرسل بريداً · يُعيد `properties.hashed_token` |
+| **CLI 3.6.0** | يولّد **`config.jsonc`** لا `config.toml` · `db reset --sql-paths` قابل للتكرار ويفرض البذر |
+| **Realtime (جديد)** | **انتماء الجدول إلى `supabase_realtime` إلزامي** وإلا رفض السيرفر الاشتراك بـ`RealtimeDisabledForConfiguration` (نص `.d.ts`) |
+| **Realtime `wait`** | `SUBSCRIBED` قد يُطلق قبل تأكيد السيرفر إلا بـ`postgres_changes_options.wait:true` ⇒ **مسجّل لـP18b** |
+| **PG17** | `security_invoker = true` مدعوم (يتطلب PG15+) |
 
-### 1.2 Enums — مولّدة لا مكتوبة
+### 1.2 Enums — 66 نوعاً (32 مولَّدة · 34 محلية معلَنة)
 
-**من contracts (يقارنها pgTAP حرفياً):** `admin_role` (12) · `module_key` (17) · `sod_action` (4) · `sod_rule_kind` (5) · `data_origin` (2).
-**محلية معلَنة (بنيوية لا سياسة):** `staff_status` · `invitation_status` · `access_grant_status` · `policy_version_status` · `login_event_outcome`.
+| المهاجرة | العدد | النوع |
+|---|---|---|
+| `0002` | 5 | مولَّدة (كتالوج الأدوار/الصلاحيات/SoD/الأصل) |
+| `0003` | 5 | محلية (دورات حياة الطبقة 0) |
+| `0017` | 10 | مولَّدة (محاور الطلب/التمويل/الملف/البرامج) |
+| `0018` | 5 | محلية (`app_role` · `location_level` · `consent_kind` · `fingerprint_kind` · `appeal_record_status`) |
+| `0028` | 17 | مولَّدة (الشركاء/العروض/السوق/الوظائف/التطوع/الأعراس/الإشعارات/الأدوات) |
+| `0029` | 24 | محلية (قيمها من نصوص العقود المرسلة، لا من الذاكرة) |
+
+**لا مدة ولا نصاب ولا عتبة في أي نوع.** الاستثناء المحسوم الوحيد: **مدة الدعوة 7 أيام** — في السياسة لا في النوع.
 
 ---
 
 ## 2) إصدارات الأدوات
 
-> **المصدر: `ad09-scan.txt` (تشغيل فعلي) + `db-tests.yml` + `package.json` المرفق للعقود.** لا رقم من الذاكرة.
+> **المصدر: `ad09-scan.txt` + سجل CI + `db-tests.yml` + `manifest.json`.** لا رقم من الذاكرة.
 
 | الأداة | الإصدار | مصدر التحقق |
 |---|---|---|
 | Node.js | **v26.14.0** | `ad09-scan.txt §A` |
 | npm | **12.2.3** | `ad09-scan.txt §A` |
-| Docker | موجود (`/usr/bin/docker`) | `ad09-scan.txt §A` |
-| **Supabase CLI** | **3.6.0** — مثبّت دقيقاً في CI، **لا `latest`** | `ad09-scan.txt §B` + `db-tests.yml` |
+| **Supabase CLI** | **3.6.0** — مثبّت دقيقاً، **لا `latest`** | `db-tests.yml` |
 | **Deno (CI)** | **`v2.x`** (`denoland/setup-deno@v2`) | `db-tests.yml` |
-| zod (Edge عبر `npm:`) | **4.6.7** | `ad09-scan.txt §C` |
-| `@supabase/supabase-js` (Edge عبر `npm:`) | **2.120.1** | `.d.ts` للحزمة المثبتة (تحقق المالك) |
-| azib-contracts | **v0.1.0** · SHA `72ba151e8c96fe8d87c5b757af6ebe2870ef2e54` | `ad09-scan.txt §C` |
-| **Postgres** | **17.12.0.006** | صورة `supabase/postgres` في سجل CI · `config.jsonc: major_version=17` |
-| **GoTrue** | **v2.199.0** | صورة `supabase/gotrue` في سجل CI |
-| **PostgREST** | **v16.7** | صورة `supabase/postgrest` في سجل CI |
-| **Edge runtime** | **v1.81.0** | صورة `supabase/edge-runtime` في سجل CI |
-| **pg_prove** | **3.36** | صورة `supabase/pg_prove` في سجل `supabase test db` |
-| pgTAP | يُثبّته الـstack كامتداد | الإصدار يُقرأ من `select extversion` عند الحاجة |
+| zod (Edge عبر `npm:`) | **4.6.7** | `deno.json` |
+| `@supabase/supabase-js` (Edge) | **2.120.1** | `deno.json` |
+| azib-contracts | **v0.1.0** · SHA `72ba151e8c96fe8d87c5b757af6ebe2870ef2e54` | `manifest.json` |
+| **Postgres** | **17.12.0.006** | صورة `supabase/postgres` في سجل CI · `major_version=17` |
+| **GoTrue** | **v2.199.0** | صورة `supabase/gotrue` |
+| **PostgREST** | **v16.7** | صورة `supabase/postgrest` |
+| **Edge runtime** | **v1.81.0** | صورة `supabase/edge-runtime` |
+| **pg_prove** | **3.36** | صورة `supabase/pg_prove` |
+| pgTAP | يُثبّته الـstack | الإصدار يُقرأ من `select extversion` عند الحاجة |
 
-> **PG17 مؤكَّد ⇒ `security_invoker = true` مدعوم** (يتطلب PG15+). بند AD09.2 المفتوح بذلك **مُغلق بالأدلة**.
-> **إصدار امتداد `pgtap` نفسه** ما زال غير مقروء — يُقرأ بـ`select extversion from pg_extension where extname='pgtap'` عند الحاجة. **لا رقم مخترع.** 
-
-**لا `package.json` في هذا المستودع.** المولّد والحارس سكربتات Node بلا تبعيات خارجية؛ وEdge يستورد عبر خريطة استيراد Deno.
+> **إشعار CLI v3.7.0 ظهر في السجلات، والمثبّت يبقى 3.6.0** — لا ترقية الآن.
+> **لا `package.json` في هذا المستودع.** المولّدات والحارس سكربتات Node بلا تبعيات خارجية.
 
 ---
 
-## 3) بنية المجلدات (الفعلية بعد AD09)
+## 3) بنية المجلدات (الفعلية بعد P18a)
 
 ```
 azib-backend/
 ├─ AGENT_RULES.md · PROJECT_CONTEXT.md · DEVELOPMENT_PROGRESS.md · README.md
-├─ .gitignore · .nvmrc · .env.example          # عام فقط
+├─ .gitignore (يحوي build/) · .nvmrc · .env.example       # عام فقط
 ├─ docs/ DECISIONS · DATABASE_SCHEMA · SUPABASE_PROJECT_SETUP
 ├─ supabase/
-│  ├─ config.jsonc                           # CLI 3.6.0 · TOTP مفعّل · private غير مكشوفة
-│  ├─ migrations/0001…0016.sql               # 16 مهاجرة · لا تعديل لمنفَّذة
-│  │   0001 extensions + private schema
-│  │   0002 enums (مولَّدة) · 0003 local enums
-│  │   0004 identity (6) · 0005 governance (3) · 0006 audit+settings (4)
-│  │   0007 private functions · 0008 RLS + aal2 · 0009 policies · 0010 grants
-│  │   0011 audit chain · 0012 SoD triggers · 0013 views (security_invoker)
-│  │   0014 invitation TTL policy · 0015 audit payload + verify
-│  │   0016 EXECUTE grant on private.audit_chain_payload
-│  ├─ seed.sql                               # مولَّد · fail-closed · idempotent
-│  ├─ ci/environment.sql                     # bootstrap محلي/CI — ليس مهاجرة
+│  ├─ config.jsonc
+│  ├─ migrations/0001…0049.sql                # 49 · لا تعديل لمنفَّذة
+│  │   0001–0016  الطبقة 0 (AD09)
+│  │   0017–0026  الطبقة 1: enums · profile/assistance/finance · RLS · grants
+│  │              محور الصرف الذرّي · حارس التبرع · Realtime
+│  │   0027–0043  حد الإخفاء (مولَّد) · enums النطاقات · 32 جدولاً · مساعدات ملكية
+│  │              RLS · منح عمودية · مناظير · Storage · Realtime · audit/settings
+│  │   0044–0049  submit · intent · confirm · expire · account lifecycle · webhook replay
+│  ├─ seed.sql · ci/environment.sql
 │  ├─ functions/
-│  │   ├─ deno.json                          # zod 4.6.7 · supabase-js 2.120.1
+│  │   ├─ deno.json
 │  │   ├─ _shared/{contracts,schemas,clients,http,authorize}.ts
-│  │   └─ invite-staff/ · assign-role/ · verify-audit-chain/
-│  └─ tests/0000…0014_*.sql                  # 15 ملف pgTAP · 53 توكيداً
-├─ contracts-vendor/                         # 10 وحدات + manifest.json · مولَّد · لا تحرير يدوي
+│  │   ├─ _shared/{app-user,hmac,layer1-contracts,layer1-schemas}.ts
+│  │   ├─ invite-staff/ · assign-role/ · verify-audit-chain/
+│  │   └─ submit-application/ · create-donation-intent/ · payment-webhook/
+│  │      confirm-disbursement-received/ · validate-upload/ · expire-offers/
+│  │      export-user-data/ · delete-account/
+│  └─ tests/0000…0037_*.sql                   # 38 ملف pgTAP · 175 توكيداً
+├─ contracts-vendor/                          # 28 وحدة (56 ملفاً) + manifest.json · مولَّد
 ├─ scripts/{sync-contracts,check-contracts-vendor,generate-seed}.mjs
-├─ build/database.types.ts                   # artifact في CI (غير ملتزَم)
-└─ .github/workflows/db-tests.yml            # workflow واحد
+├─ scripts/{generate-layer1-enums,generate-layer1-part2}.mjs
+├─ build/database.types.ts                    # artifact (غير ملتزَم)
+└─ .github/workflows/db-tests.yml             # workflow واحد
 ```
 
-**قواعد ثابتة:** كل استيراد داخل `contracts-vendor` نسبي · الخارجي المسموح `zod`/`vitest` فقط · **لا React/DOM/Supabase في الحزمة** · **لا حالة عامة متغيرة** · `private` غير مكشوفة · كل VIEW بـ`security_invoker = true`.
+**قواعد ثابتة:** كل استيراد داخل `contracts-vendor` نسبي · **لا React/DOM/Supabase في الحزمة** · **لا حالة عامة متغيرة** في Edge · `private` غير مكشوفة · **مناظير `my_*` بـ`security_invoker=true`** والمناظير العامة استثناء معلَن (ADR-0015).
 
 ---
 
@@ -125,54 +141,55 @@ azib-backend/
 
 | # | الوظيفة | الجزء | ملاحظات |
 |---|---|---|---|
-| 1 | **7 ملفات حوكمة وتصميم** بمحتوى فعلي | AD09.1 | حوكمة + ERD + دليل إنشاء · 9 ADRs. |
-| 2 | **تثبيت حدود الطبقات الثلاث** | AD09.1 | 13 جدولاً · صفر جدول تطبيق. |
-| 3 | **`config.jsonc` من `supabase init`** | AD09.2 | `auto_expose_new_tables=false` · `db.seed.enabled=false` · **TOTP مفعّل صراحةً**. |
-| 4 | **16 مهاجرة** | AD09.2/3 | امتدادات · enums مولَّدة · 13 جدولاً · دوال · RLS · سياسات · منح · triggers. |
-| 5 | **`private.has_permission` / `has_role`** | AD09.2 | DEFINER · `search_path=''` · aal2 · نطاق زمني/جغرافي · JIT ساري. |
-| 6 | **aal2 RESTRICTIVE على 13 جدولاً** | AD09.2 | Permissive كانت ستُدمَج بـ`OR` ولا تفرض. |
-| 7 | **revoke ثم منح صريح** | AD09.2 | `anon` صفر · `staff_profiles` SELECT فقط · لا UPDATE/DELETE/TRUNCATE على التدقيق. |
-| 8 | **سلسلة تدقيق** | AD09.2/3 | `UNIQUE(prev_hash)` + قفل استشاري + 64 صفراً + REVOKE + trigger · **حمولة واحدة مشتركة**. |
-| 9 | **SoD في القاعدة** | AD09.2 | حصرية Auditor · شخصان · منع منح النفس · سبب إلزامي · نافذة JIT. |
-| 10 | **مناظير `my_*`** | AD09.2 | `security_invoker = true` — وسيلة تفويض Edge بلا كشف `private`. |
-| 11 | **`seed.sql` مولَّد + حارس fail-closed** | AD09.2 | 12 دوراً · 152 صلاحية · 528 ربطاً · 5 قواعد SoD · **صفر صف مستخدم**. |
-| 12 | **اختبار سلبي للحارس في CI** | AD09.2 | `grep "seed refused"` ⇒ يفشل على أي سبب آخر. |
-| 13 | **`contracts-vendor` 10 وحدات + checksum** | AD09.3 | `sync-contracts` يتحقق بـ`git tag --points-at`. |
-| 14 | **الدوال الثلاث + `_shared` + `deno.json`** | AD09.3 | **`deno check` أخضر** · عميلان في `invite-staff` · `hashed_token` كما هو. |
-| 15 | **مدة الدعوة 7 أيام كسياسة خادم** | AD09.3 | `policy_versions` + `system_settings` + trigger يتجاوز قيمة العميل. |
-| 16 | **`public.verify_audit_chain()`** | AD09.3 | `security invoker` + فحص `audit.integrity.verify` داخلياً. |
-| 17 | **15 ملف pgTAP / 53 توكيداً** | AD09.3 | حاضنة `tests` + منح · توكيدات عليا. |
-| 18 | **workflow واحد + artifact أنواع** | AD09.3 | `cancel-in-progress` · `deno check` قبل Docker · حجب مخرجات `start`. |
-| 19 | **0016 منح EXECUTE بمهاجرة جديدة** | AD09.3 | **لم تُعدّل 0015**. |
+| 1–19 | أساس الطبقة 0 كاملاً | AD09.1–3 | 16 مهاجرة · 15/53 · 3 دوال · سلسلة تدقيق · SoD · حارس بذر. |
+| 20 | **خريطة إسقاط معتمدة: 34 عقداً ⇒ 43 جدولاً** | P18a.1 | جدول واحد لكل كيان؛ الانقسامات مرفوضة بتبرير مكتوب. |
+| 21 | **11 جدولاً: assistance/finance/profile** | P18a.1 | enums مولَّدة + محلية · bigint بسقف JS-safe. |
+| 22 | **RLS مالك بلا aal2 + منح INSERT عمودية** | P18a.1 | سياسات الإدراج تفرض الحالات الافتراضية. |
+| 23 | **محور الصرف مشتق ذرّياً من كل الصفوف** | P18a.1 | **#125 مُغلق** · لا يكتبه العميل. |
+| 24 | **حارس كتابة التبرع بلا `security definer`** | P18a.1 | `current_user` هو المستدعي ⇒ الحارس لا يُعطّل نفسه. |
+| 25 | **32 جدولاً للنطاقات المتبقية** | P18a.2 | إشعارات/محتوى/ميثاق/حفظ/بلاغات/شركاء/سوق/وظائف/تطوع/أعراس/أدوات. |
+| 26 | **10 مساعدات ملكية DEFINER** | P18a.2 | تمنع دورة `42P17` على عضوية العرس والملكية المتقاطعة. |
+| 27 | **منح عمودية لكل الحالات** | P18a.2 | طلب/صرف/تحقق/بلاغ/عرض/وظيفة/مهمة/عرس. |
+| 28 | **4 مناظير `my_*` + 6 مناظير عامة** | P18a.2 | حد الإخفاء **مولَّد من العقود** لا رقم يدوي. |
+| 29 | **5 حاويات Storage + 4 سياسات** | P18a.2 | **cv وavatars موجودان** · المسار يبدأ بمعرّف المالك. |
+| 30 | **Realtime: 32 منشوراً / 12 محجوباً** | P18a.2 | السريّة لا تُنشر. |
+| 31 | **audit/settings للطبقة 1 عبر RPC ومنظور** | P18a.2 | **لا فتح `audit_logs` ولا `system_settings`** · aal2 الموظفين لم يُمسّ. |
+| 32 | **vendor بالإغلاق الانتقالي (18⇒28 وحدة)** | P18a.3 | يُحسَب على `.js` **و**`.d.ts` معاً ⇒ `deno check` لا يفقد نوعاً. |
+| 33 | **8 دوال Edge للموبايل** | P18a.3 | **11 إجمالاً · `deno check` أخضر**. |
+| 34 | **7 RPCs ذرّية جديدة** | P18a.3 | submit · intent · confirm · expire · export · deletion · webhook replay. |
+| 35 | **HMAC خادمي + رقم مرجعي من تسلسل** | P18a.3 | **#51/#53 مُعالَجان** · ليس إيصالاً رسمياً. |
+| 36 | **أرشفة/إخفاء هوية/إبطال — لا حذف** | P18a.3 | `deleted_at` أُضيف للخطط والقوائم بمهاجرة جديدة. |
+| 37 | **webhook: توقيع + منع Replay + NotConnected** | P18a.3 | `UNIQUE(provider,event_id)` حارس حقيقي مُختبَر. |
+| 38 | **38 ملف pgTAP / 175 توكيداً** | P18a.3 | الجداول السرية بـ`throws_ok('42501')` لا `is_empty`. |
 
 ---
 
 ## 5) غير المكتملة
 
-- **الصف التالي: P18 في `azib-mobile` (الطبقة 1).** ثم **AD25** (الطبقة 2 + RLS/Edge النهائي).
-- **الدوال الثلاث لم تُستدعَ HTTPياً** — runtime في AD25/AD26.
-- **لا مشروع سحابي** ⇒ لا `link` ولا `db push` ولا `secrets set`.
-- **الطبقتان 1 و2 غير مبنيتين** — لا جداول تطبيق ولا جداول إدارة.
-- **قرارات بشرية معلّقة** (§8 B4) — **مدة الدعوة وحدها محسومة**.
-- **COI ذو العلاقة** غير قابل للتقييم بلا مصدر علاقات.
-- **لا ذرّية بين Auth API والقاعدة** — التعويض معلن لا مُصلَح.
+- **الصف التالي: P18b في `azib-mobile`** (عميل + أخطاء + Auth + Storage + Realtime + 34 adapter + حاضنة العقود).
+- **الدوال الإحدى عشرة لم تُستدعَ HTTPياً** — runtime في AD25/AD26.
+- **ثلاثة مسارات كتابة بلا دالة** (§8 B18).
+- **لا مشروع سحابي** ⇒ لا `link` ولا `db push` ولا `secrets set` ولا جدولة.
+- **الطبقة 2 غير مبنية** — AD25.
+- **بوابة `mode === 'demo'` في الموبايل (82 ملفاً)** لم تُمسّ ⇒ التطبيق غير قابل للاستخدام في backend حتى مرحلة لاحقة.
+- **قرارات بشرية معلّقة** (§8 B4) — مدة الدعوة وحدها محسومة.
 
 ---
 
 ## 6) الخدمات المتصلة
 
-> **لا شيء متصل.** لا مشروع Supabase سحابي، لا مزوّد دفع، لا تخزين، لا بريد، لا Push.
-> `.env.example` **عام فقط** (`SUPABASE_PROJECT_REF` · `SUPABASE_URL`).
-> **المفتاح الخدمي في Edge Secrets / GitHub Secrets حصراً** — لا في المستودع ولا الوثائق ولا سجلات CI.
-> **مخرجات `supabase start` محجوبة عند النجاح ومُفلترة عند الفشل** (تطبع مفاتيح محلية).
+> **لا شيء متصل.** لا مشروع Supabase سحابي، لا مزوّد دفع، لا بريد، لا SMS، لا Push، لا جدولة.
+> `.env.example` **عام فقط**. **المفتاح الخدمي وPepper وسرّ الـcron وسرّ الـwebhook في Edge Secrets / GitHub Secrets حصراً.**
+> **مخرجات `supabase start` محجوبة عند النجاح ومُفلترة عند الفشل.**
 
 ---
 
 ## 7) الخدمات التجريبية
 
-> **البذر كتالوجي فقط:** أدوار · صلاحيات · ربط · قواعد SoD. **صفر صف مستخدم · صفر PII.**
-> جداول الكتالوج لا تحمل `data_origin` (ليست بيانات مستخدم)؛ أي صف مستخدم لاحقاً **`data_origin='demo'` إلزامي**.
-> **الحارس fail-closed:** صف `environment` مفقود أو `NULL` أو `is_production=true` ⇒ **رفض**. لا مهاجرة تُنشئه.
+> **البذر كتالوجي فقط:** 12 دوراً · 152 صلاحية · 528 ربطاً · 5 قواعد SoD. **صفر صف مستخدم · صفر PII.**
+> **الحارس fail-closed:** صف `environment` مفقود أو `NULL` أو `is_production=true` ⇒ رفض.
+> **`locations` بلا بذر** — الشجرة تجريبية غير معتمدة (#29).
+> **المناظير العامة تفرض `data_origin='real'`** ⇒ لا رقم تجريبي في أي سطح عام.
 
 ---
 
@@ -180,32 +197,36 @@ azib-backend/
 
 | # | المشكلة | التأثير | الحالة | ملاحظات |
 |---|---|---|---|---|
-| B1 | لا تهيئة ولا مهاجرات | — | **Closed (AD09.2)** | `config.jsonc` + 16 مهاجرة. |
-| B2 | لا Edge ولا pgTAP ولا CI | — | **Closed (AD09.3)** | 3 دوال · 15/53 · workflow واحد. |
+| B1–B2 | لا تهيئة/مهاجرات/Edge/CI | — | **Closed (AD09)** | — |
 | B3 | لا مشروع سحابي | لا ربط فعلي | **Accepted (مقصود)** | AD26/AD31. |
-| B4 | قرارات بشرية معلّقة | مدة JIT · مهلة الخمول · الاحتفاظ · نصاب اللجنة · مصفوفة الأدوار · سياسة التصدير | Open | **مدة الدعوة وحدها محسومة (7 أيام · ADR-0010)**. |
-| B5 | مفاتيح التهيئة غير متحققة | — | **Closed (AD09.2)** | `config.jsonc` من `supabase init` بـCLI 3.6.0. |
-| B6 | `migration up` غير متحقق | — | **Closed (AD09.2)** | استُخدم `db reset --no-seed` / `--sql-paths` من الـhelp الفعلي. |
-| B7 | Admin API للدعوة غير متحقق | — | **Closed (AD09.3)** | `generateLink({type:'invite'})` من `.d.ts` · `inviteUserByEmail` مرفوض. |
-| B8 | لا أنواع مولَّدة | — | **Closed (AD09.3)** | `gen types --local` artifact في CI. |
-| B9 | ازدواج الـvendor مع الحزمة | 10 وحدات مكررة | **Accepted (معلن)** | التحديث بالسكربت فقط · checksum يحرسه. |
-| B10 | لا FORCE على `staff_role_assignments` | مالك الجدول يتجاوز RLS في DEFINER | **Accepted (مقصود)** | البديل `42P17` · مُختبَر أن القراءة تكتمل. |
-| B11 | الطبقتان 1 و2 غير مبنيتين | لا جداول تطبيق/إدارة | Open | P18 وAD25. |
-| **B12** | **الدوال لم تُستدعَ HTTPياً** | لا إثبات runtime | Open | **typecheck فقط** ⇒ AD25/AD26. |
-| **B13** | **لا ذرّية Auth↔DB** | انهيار بينهما يترك يتيماً | Open | تعويض `admin.deleteUser` مُنفَّذ؛ الذرّية غير ممكنة عبر نظامين. |
-| **B14** | **COI ذو العلاقة غير قابل للتقييم** | `relatedPartyIds` فارغة دائماً | Open | لا جدول علاقات ⇒ AD25. |
-| **B15** | **نافذة عمر تبعية Deno** | `deno check` فشل مؤقتاً ثم نجح | **Accepted (محترم)** | **لم يُعطّل الضابط**؛ انتُظر انقضاء النافذة. |
-| **B16** | **نتائج TAP تُهدر داخل `DO`** | توكيدات لا تُعدّ | **Closed (AD09.3)** | جدول مؤقت + توكيدات عليا (ADR-0012). |
-| **B17** | **`build/` غير متجاهَل في `.gitignore`** | أنواع مولَّدة قد تُلتزَم سهواً | Open | يُضاف سطر `build/` في أول مرحلة كود لاحقة. |
+| B4 | قرارات بشرية معلّقة | مدة JIT · خمول · احتفاظ · نصاب · مصفوفة أدوار · تصدير | Open | **مدة الدعوة وحدها محسومة (7 أيام)**. |
+| B5–B8 | تهيئة/`migration up`/Admin API/أنواع | — | **Closed (AD09)** | — |
+| B9 | ازدواج الـvendor | **28 وحدة (56 ملفاً)** مكررة | **Accepted (معلن)** | التحديث بالسكربت فقط · checksum يحرسه. |
+| B10 | لا FORCE RLS | مالك الجدول يتجاوز RLS في DEFINER | **Accepted (مقصود)** | يسري على الطبقتين · البديل `42P17` · مُختبَر. |
+| B11 | الطبقة 2 غير مبنية | لا جداول إدارة | Open | AD25. |
+| B12 | **الدوال الإحدى عشرة لم تُستدعَ HTTPياً** | لا إثبات runtime | Open | **typecheck فقط** ⇒ AD25/AD26. |
+| B13 | لا ذرّية Auth↔DB | انهيار بينهما يترك يتيماً | Open | تعويض `admin.deleteUser` مُنفَّذ. |
+| B14 | COI ذو العلاقة غير قابل للتقييم | `relatedPartyIds` فارغة | Open | لا جدول علاقات ⇒ AD25. |
+| B15 | نافذة عمر تبعية Deno | تأخير فحص مؤقت | **Accepted (محترم)** | **لم يُعطّل الضابط**. |
+| B16 | نتائج TAP تُهدر داخل `DO` | — | **Closed (AD09.3)** | جدول مؤقت + توكيدات عليا. |
+| B17 | `build/` غير متجاهَل | — | **Closed (P18a.1)** | أُضيف في `.gitignore`. |
+| **B18** | **ثلاثة مسارات كتابة بلا دالة** | فتح/حل الاعتراض · سحب الطلب · `updateStatus` للمالك | Open | **لم تُضعف المنح لأجلها** ⇒ دالة إضافية بقرار المالك أو AD25. |
+| **B19** | **`notifications.create` خدمي فقط** | عقد الموبايل يتوقع إنشاءً من العميل | Open | **يمسّ Contract Tests في P18b**. |
+| **B20** | **مفاتيح حدود الوظائف غير مرسلة** | مُسقَطة من `public_settings` | Open | fail-closed لا تخمين. |
+| **B21** | **حدود السيرة مستعارة** | من حدود المستندات المؤكدة | Open | `JOB_CV_LIMITS` غير مُرسَل. |
+| **B22** | **إبطال جلسات Auth غير منفَّذ** | واجهة Admin غير متحققة | Open | **لا ادعاء** · الأدوار/الموافقات تُبطَل في القاعدة. |
+| **B23** | **`locations` بلا بذر** | لا شجرة مرجعية | Open | #29 بانتظار اعتماد بشري. |
+| **B24** | **نافذة الاحتفاظ معلّقة** | `delete-account` يؤرشف ولا يمحو | Open | **لا رقم مخترع** · يحجب P19/AD27. |
+| **B25** | **المناظير العامة بلا `security_invoker`** | منظور مالك | **Accepted (معلَن)** | ADR-0015 · التعريف هو الضابط · مُختبَر. |
+| **B26** | **12 جدولاً غير منشورة Realtime** | لا بثّ لها | **Accepted (مقصود)** | السريّة والحساسة لا تُنشر. |
+| **B27** | **حدود التخزين مكتوبة في `0041` لا مولَّدة** | ترقية العقود لا تحدّثها | Open | مطابقة للقيم المؤكدة اليوم؛ تحديثها بمهاجرة جديدة عند تغيّر `RULES_V1`. |
 
 ---
 
 ## 9) الخطوة التالية
 
-**الصف التالي من جدول التشابك: P18 في `azib-mobile` — الطبقة 1 (جداول الموبايل).** ثم AD25 (الطبقة 2 + RLS/Edge النهائي) وAD26/AD31 (الربط والنشر).
+**الصف التالي من جدول التشابك: P18b في `azib-mobile`** — عميل Supabase + تحويل الأخطاء + Auth (بريد/كلمة مرور) + Storage + Realtime للدردشة والتصويت + **34 adapter** + حاضنة Contract Tests + workflow يدوي.
 
-**المطلوب لبدء P18:** **دمج وثائق AD09 + وسم `gate-G6` على `azib-backend` + إشارة البدء من المالك.** لا بوابة أخرى.
+**المطلوب لبدء P18b:** **دمج وثائق P18a + وسم `gate-G7a` على `azib-backend` + إشارة البدء من المالك.** لا بوابة أخرى.
 
-**نطاق P18 المتوقع:** جداول الطبقة 1 في **`azib-mobile`** · RLS لكل نطاق · تخزين دائم · مزامنة ذرّية · استهلاك `azib-contracts` كمصدر أنواع · **لا تعديل لأعمدة تستهلكها العقود دون إصدار جديد**.
-
-**🔴 دروس AD09 المُلزِمة:** **`FOREACH … IN ARRAY` يحتاج متغيّر مصفوفة لا `SELECT` مباشراً** · **نتائج TAP تُهدر داخل `DO` ⇒ توكيدات عليا** · **CLI 3.6.0 يولّد `config.jsonc`** · **الاختبار السلبي يحتاج `grep` على سبب الرفض** · **مخرجات `supabase start` تحوي مفاتيح ⇒ حجب/فلترة** · **منح دالة جديدة بمهاجرة جديدة** · **لا تعطيل ضابط سلسلة توريد (Deno/npm) لتحصيل الأخضر** · **`order by r.seq` داخل حلقة `FOR r IN SELECT *` غامض ⇒ `order by seq`**.
+**🔴 دروس P18a المُلزِمة:** **المنع بمنح مفقودة يُقاس بـ`throws_ok('42501')` لا `is_empty`** · **حارس يعتمد `current_user` يجب ألا يكون `SECURITY DEFINER`** · **`FOREACH … IN ARRAY` بمتغيّر مصفوفة** · **توكيدات TAP عليا لا داخل `DO`** · **الإغلاق الانتقالي يُحسَب على `.js` و`.d.ts` معاً** · **منح دالة/عمود جديد بمهاجرة جديدة** · **مسار كتابة حسّاس بلا دالة يُعلن بنداً مفتوحاً ولا يُفتح المنح لأجله** · **أي انحراف عن خريطة معتمدة يُعلن في نفس الرد**.
