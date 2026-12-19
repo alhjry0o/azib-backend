@@ -1,9 +1,0 @@
-supabase/migrations/0031_partner_tables.sql
-supabase/migrations/0032_souk_tables.sql
-supabase/migrations/0033_job_volunteer_tables.sql
-supabase/migrations/0037_layer1_private_helpers.sql
-supabase/migrations/0038_layer1_rls_p2.sql
-supabase/migrations/0039_layer1_grants_p2.sql
-supabase/migrations/0040_layer1_views.sql
-supabase/migrations/0041_storage_buckets.sql
-supabase/migrations/0042_layer1_realtime_p2.sql
