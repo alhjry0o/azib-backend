@@ -1,9 +1,0 @@
-supabase/migrations/0030_engagement_tables.sql
-supabase/migrations/0034_wedding_tables.sql
-supabase/migrations/0035_wedding_budget_tables.sql
-supabase/migrations/0036_tools_tables.sql
-supabase/migrations/0038_layer1_rls_p2.sql
-supabase/migrations/0039_layer1_grants_p2.sql
-supabase/migrations/0040_layer1_views.sql
-supabase/migrations/0042_layer1_realtime_p2.sql
-supabase/migrations/0048_account_lifecycle.sql
