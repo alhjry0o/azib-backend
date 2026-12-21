@@ -1,6 +1,7 @@
 # DATABASE_SCHEMA — الطبقتان 0 و1 (AD09 + P18a)
 
-> **مُطابَق للتنفيذ المُنجَز:** **49 مهاجرة (0001–0049)** · **38 ملف pgTAP / 175 توكيداً · PASS**.
+> **مُطابَق للتنفيذ المُنجَز:** **50 مهاجرة (0001–0050)** · **38 ملف pgTAP / 175 توكيداً · PASS**.
+> **`0050`** نقل فلتر الأرشفة من سياسات SELECT إلى قراءة المُهايئ (§19) — **الأعداد لم تتغيّر**.
 > **57 جدولاً في `public`** = **13 طبقة 0** + **43 طبقة 1** + **1 بنية تحتية** (`webhook_events`).
 > **الطبقة 1 مملوكة لهذا المستودع (P18a)** ويستهلكها الموبايل في **P18b**. الطبقة 2 لـ**AD25**.
 > **§§1–10 = الطبقة 0** · **§§11–18 = الطبقة 1 والبنية التحتية**.
@@ -558,3 +559,22 @@ erDiagram
 **المجاميع:** 53 (AD09) + 37 (P18a.1) + 56 (P18a.2) + 29 (P18a.3) = **175** · `Result: PASS`.
 **الحاضنة الإضافية (`0015`·`0023`):** `tests.make_user` · `tests.as_user` · `tests.make_program` · `tests.make_application` · `tests.make_partner` · `tests.make_item` · `tests.make_wedding`.
 **قواعد القياس:** المنع بمنح ⇒ `throws_ok('42501')` · الكتابة بـ`returning` · توكيدات عليا لا داخل `DO` · إثبات كتابة جدول سري تحت `as_superuser`.
+
+---
+
+## 19) `0050` — فلتر الأرشفة: من السياسة إلى القراءة
+
+**السبب المُقاس:** `deleted_at is null` داخل سياسة SELECT يجعل **الأرشفة نفسها** تفشل، لأن **Postgres يُطبّق شرط SELECT على الصف الجديد في UPDATE** ⇒ `42501 new row violates row-level security policy`.
+
+| الجدول | قبل `0050` | بعد `0050` |
+|---|---|---|
+| `profiles` | SELECT: `user_id = auth.uid() and deleted_at is null` | SELECT: **`user_id = auth.uid()`** |
+| `assistance_applications` | SELECT: `applicant_id = auth.uid() and deleted_at is null` | SELECT: **`applicant_id = auth.uid()`** |
+| `donations` | SELECT: `donor_id = auth.uid() and deleted_at is null` | SELECT: **`donor_id = auth.uid()`** |
+
+**لم يُمسّ:** الملكية · `WITH CHECK` للإدراج · **منع كتابة الحالات عمودياً (§14)** · أي منح · أي جدول آخر.
+**الفلتر انتقل إلى المُهايئ:** `.is('deleted_at', null)` في كل قراءة ⇒ `getById ⇒ null` بعد الأرشفة.
+
+**🔴 دلالة أمنية معلَنة:** **الإخفاء تضييق قراءة لا ضابط أمان.** صف مؤرشف **مقروء لمالكه** عبر API مباشر؛ RLS يمنع غير المالك فقط.
+**الأعداد:** **57 جدولاً · 38 ملف pgTAP / 175 توكيداً** — **`0050` لم يضف جدولاً ولا اختباراً** (B29).
+**الوسم:** **`gate-G7a1`** — و`db-contracts.yml` في الموبايل يستنسخه لا `gate-G7a`.
