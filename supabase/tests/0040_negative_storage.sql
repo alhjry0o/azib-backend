@@ -27,7 +27,7 @@ select throws_ok(
   format($f$ insert into storage.objects (bucket_id, name, owner, metadata)
              values ('application-docs', %L, %L, '{}'::jsonb) $f$,
          :'owner_uid' || '/steal.pdf', :'other_uid'),
-'42501', null, 'an authenticated non-owner cannot write into another owner prefix');
+  '42501', null, 'an authenticated non-owner cannot write into another owner prefix');
 select tests.as_superuser();
 
 -- anon: no upload, no private read, public avatars readable.
