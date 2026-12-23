@@ -64,8 +64,10 @@ select tests.make_staff('No Permission Staff') as weak_staff \gset
 select tests.grant_role(:'weak_staff', 'content_manager', :'admin_staff');
 
 create temp table access_violations (kind text, detail text) on commit drop;
-
+create temp table probe_ids (k text primary key, v uuid) on commit drop;
+insert into probe_ids (k, v) values ('owner', :'owner_uid'::uuid), ('other', :'other_uid'::uuid);
 do $$
+  
 declare
   t text;
   v_owner uuid;
@@ -79,14 +81,13 @@ declare
   v_report uuid;
   v_visible integer;
 begin
-  select id into v_owner from public.profiles where display_name = 'Matrix Owner';
   select user_id into v_owner from public.profiles where display_name = 'Matrix Owner';
   select id into v_app from public.assistance_applications where applicant_id = v_owner limit 1;
   select id into v_partner from public.partner_businesses where owner_id = v_owner limit 1;
   select id into v_item from public.donated_items where donor_id = v_owner limit 1;
   select id into v_wedding from public.group_weddings where organizer_id = v_owner limit 1;
   select id into v_report from public.reports where reporter_id = v_owner limit 1;
-  select user_id into v_other from auth.users where id <> v_owner order by created_at desc limit 1;
+  select v into v_other from probe_ids where k = 'other';
   select tests.user_of(id) into v_admin from public.staff_profiles
    where display_name = 'Bootstrap Admin' limit 1;
   select tests.user_of(id) into v_weak from public.staff_profiles
