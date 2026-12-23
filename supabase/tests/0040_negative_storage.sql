@@ -47,7 +47,11 @@ select is_empty(
   format($f$ select * from storage.objects where bucket_id='cv' and name = %L $f$,
          :'owner_uid' || '/own.pdf'),
   'anon reads no object from a private bucket');
-select tests.as_superuser();
+-- anon holds no USAGE on schema tests, so restore the role inline. The SESSION
+-- user is still postgres, which is what makes SET ROLE back to postgres legal.
+select set_config('role', 'postgres', true);
+select set_config('request.jwt.claims', '', true);
+select set_config('request.jwt.claim.sub', '', true);
 
 select tests.as_user(:'owner_uid', 'aal1');
 insert into storage.objects (bucket_id, name, owner, metadata)
@@ -64,7 +68,9 @@ select isnt_empty(
              where bucket_id='avatars-public-optional' and name = %L $f$,
          :'owner_uid' || '/a.png'),
   'the public avatars bucket IS readable by anon (declared exception)');
-select tests.as_superuser();
+select set_config('role', 'postgres', true);
+select set_config('request.jwt.claims', '', true);
+select set_config('request.jwt.claim.sub', '', true);
 
 select * from finish();
 rollback;
