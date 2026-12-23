@@ -40,7 +40,7 @@ const KIND_BUCKET: Readonly<Record<string, Bucket>> = Object.freeze({
 });
 
 const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png'];
-const SIGNED_URL_UNUSED = 0;
+export { SIGNED_URL_UNUSED };
 
 /** Real file signatures. Declared here because contracts carry MIME, not bytes. */
 const SIGNATURES: readonly { readonly mime: string; readonly bytes: readonly number[] }[] =
