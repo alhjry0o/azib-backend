@@ -6,8 +6,8 @@ select is(
   (select count(*)::int from pg_class c
      join pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'public' and c.relkind = 'r'),
-  57,
-  'public holds 13 layer-0 + 43 layer-1 + 1 webhook infrastructure table'
+  58,
+  'public holds 13 layer-0 + 43 layer-1 + webhook_events + edge_rate_limits'
 );
 
 select is(
