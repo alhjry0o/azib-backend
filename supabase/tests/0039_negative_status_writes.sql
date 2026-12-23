@@ -8,6 +8,7 @@ begin;
 select plan(6);
 
 create temp table status_tables (name text primary key) on commit drop;
+grant all on status_tables to public;
 insert into status_tables
 select c.relname::text
 from pg_class c
@@ -22,6 +23,7 @@ where n.nspname='public' and c.relkind='r'
   );
 
 create temp table granted_status (name text primary key) on commit drop;
+grant all on granted_status to public;
 insert into granted_status values ('donations'), ('wedding_invitations');
 
 select ok((select count(*)::int from status_tables) > 0,
@@ -34,6 +36,7 @@ select tests.make_staff('Weak Status Staff') as weak_staff \gset
 select tests.grant_role(:'weak_staff', 'content_manager', :'admin_staff');
 
 create temp table status_violations (actor text, tbl text, outcome text) on commit drop;
+grant all on status_violations to public;
 -- psql does NOT interpolate :vars inside dollar-quoted bodies, so the ids are
 -- handed to PL/pgSQL through a temp table instead.
 create temp table probe_ids (k text primary key, v uuid) on commit drop;
@@ -98,6 +101,7 @@ select is((select count(*)::int from status_violations where actor='staff-weak')
 
 -- Positive control on the two declared exceptions: grants exist, RLS filters rows.
 create temp table granted_probe (tbl text, ok boolean) on commit drop;
+grant all on granted_probe to public;
 do $$
 declare t text;
 begin
