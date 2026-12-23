@@ -31,7 +31,8 @@ const BUCKETS = [
 ] as const;
 type Bucket = (typeof BUCKETS)[number];
 
-const KIND_BUCKET: Readonly<Record<string, Bucket>> = Object.freeze({
+type UploadKind = 'application-doc' | 'partner-verification' | 'souk-photo' | 'cv' | 'avatar';
+const KIND_BUCKET: Readonly<Record<UploadKind, Bucket>> = Object.freeze({
   'application-doc': 'application-docs',
   'partner-verification': 'partner-verification',
   'souk-photo': 'souk-photos',
@@ -40,7 +41,6 @@ const KIND_BUCKET: Readonly<Record<string, Bucket>> = Object.freeze({
 });
 
 const IMAGE_TYPES: readonly string[] = ['image/jpeg', 'image/png'];
-export { SIGNED_URL_UNUSED };
 
 /** Real file signatures. Declared here because contracts carry MIME, not bytes. */
 const SIGNATURES: readonly { readonly mime: string; readonly bytes: readonly number[] }[] =
@@ -184,5 +184,3 @@ Deno.serve(async (req: Request): Promise<Response> => {
     maxBytes,
   }, 200);
 });
-
-export { SIGNED_URL_UNUSED };
