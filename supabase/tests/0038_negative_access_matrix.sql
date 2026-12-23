@@ -8,6 +8,9 @@ begin;
 select plan(10);
 
 create temp table scope_tables (name text primary key) on commit drop;
+-- Test-local temp objects, rolled back with the transaction. No persistent
+-- grant is touched: the probe writes its findings under a SWITCHED role.
+grant all on scope_tables to public;
 insert into scope_tables
 select c.relname::text
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -59,13 +62,18 @@ insert into public.reports (kind, target_id, reporter_id, reason_key, detail, da
 values ('job', gen_random_uuid(), :'owner_uid', 'jobs:report.reason', 'matrix detail', 'demo');
 select id as report_id from public.reports where reporter_id = :'owner_uid' \gset
 
+-- souk_items_browse intentionally exposes 'available' items to ANY authenticated
+-- session. The IDOR probe must therefore use a PRIVATE row of the same owner.
+update public.donated_items set status = 'draft' where id = :'item_id';
 select tests.bootstrap_admin() as admin_staff \gset
 select tests.make_staff('No Permission Staff') as weak_staff \gset
 select tests.grant_role(:'weak_staff', 'content_manager', :'admin_staff');
 
 create temp table access_violations (kind text, detail text) on commit drop;
+grant all on access_violations to public;
 create temp table probe_ids (k text primary key, v uuid) on commit drop;
 insert into probe_ids (k, v) values ('owner', :'owner_uid'::uuid), ('other', :'other_uid'::uuid);
+grant all on probe_ids to public;
 do $$
   
 declare
@@ -105,7 +113,9 @@ begin
       when others then
         insert into access_violations values ('anon-select-wrong-error', t || ' ' || sqlstate);
     end;
-    perform tests.as_superuser();
+    perform set_config('role', 'postgres', true);
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('request.jwt.claim.sub', '', true);
   end loop;
 
   -- (2) IDOR: a non-owner authenticated session must see none of the owner rows.
