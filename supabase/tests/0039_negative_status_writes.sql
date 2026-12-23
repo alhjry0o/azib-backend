@@ -34,8 +34,12 @@ select tests.make_staff('Weak Status Staff') as weak_staff \gset
 select tests.grant_role(:'weak_staff', 'content_manager', :'admin_staff');
 
 create temp table status_violations (actor text, tbl text, outcome text) on commit drop;
-
+-- psql does NOT interpolate :vars inside dollar-quoted bodies, so the ids are
+-- handed to PL/pgSQL through a temp table instead.
+create temp table probe_ids (k text primary key, v uuid) on commit drop;
+insert into probe_ids (k, v) values ('owner', :'owner_uid'::uuid), ('other', :'other_uid'::uuid);
 do $$
+  
 declare
   t text;
   v_owner uuid;
@@ -45,8 +49,9 @@ declare
   v_uid uuid;
   i integer;
 begin
-  v_owner := :'owner_uid'::uuid;
-  v_other := :'other_uid'::uuid;
+  select v into v_owner from probe_ids where k = 'owner';
+  select v into v_other from probe_ids where k = 'other';
+
   select tests.user_of(id) into v_weak from public.staff_profiles
    where display_name = 'Weak Status Staff' limit 1;
 
@@ -98,7 +103,7 @@ declare t text;
 begin
   for t in select name from granted_status order by name loop
     begin
-      perform tests.as_user(:'other_uid'::uuid, 'aal1');
+      perform tests.as_user((select v from probe_ids where k = 'other'), 'aal1');
       execute format('update public.%I set status = status where false', t);
       insert into granted_probe values (t, true);
     exception when others then
