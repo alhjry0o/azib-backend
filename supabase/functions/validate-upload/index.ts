@@ -150,10 +150,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!input.objectPath.startsWith(prefix) || input.objectPath.includes('..')) {
     return fail('OBJECT_PATH_FORBIDDEN', 403);
   }
-  const relative = input.objectPath.slice(prefix.length);
-  if (relative.length === 0) return fail('OBJECT_PATH_FORBIDDEN', 403);
-
-  const { data: blob, error: downloadError } = await admin.storage.from(bucket).download(relative);
+  // Storage object names INCLUDE the owner prefix. The prefix check above is
+  // AUTHORIZATION only; stripping it here made every download miss the object
+  // and every removal target a non-existent name.
+  const objectName = input.objectPath;
+  if (objectName.slice(prefix.length).length === 0) return fail('OBJECT_PATH_FORBIDDEN', 403);
+  const { data: blob, error: downloadError } = await admin.storage.from(bucket).download(objectName);
   if (downloadError || !blob) return fail('OBJECT_NOT_FOUND', 404);
 
   const buffer = await blob.arrayBuffer();
@@ -162,7 +164,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const { maxBytes, allowed } = limitsFor(input.kind, input.declaredMimeType);
 
   const remove = async (): Promise<void> => {
-    await admin.storage.from(bucket).remove([relative]);
+    await admin.storage.from(bucket).remove([objectName]);
   };
 
   if (detected === null || detected !== input.declaredMimeType || !allowed.includes(detected)) {
