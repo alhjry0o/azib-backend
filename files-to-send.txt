@@ -1,6 +1,0 @@
-PROJECT_CONTEXT.md
-DEVELOPMENT_PROGRESS.md
-docs/DECISIONS.md
-docs/DATABASE_SCHEMA.md
-supabase/config.jsonc
-supabase/functions/validate-upload/index.ts
