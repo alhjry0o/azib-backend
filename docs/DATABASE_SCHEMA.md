@@ -1,10 +1,11 @@
 # DATABASE_SCHEMA — الطبقتان 0 و1 (AD09 + P18a)
 
-> **مُطابَق للتنفيذ المُنجَز:** **50 مهاجرة (0001–0050)** · **38 ملف pgTAP / 175 توكيداً · PASS**.
+> **مُطابَق للتنفيذ المُنجَز:** **51 مهاجرة (0001–0051)** · **44 ملف pgTAP / 219 توكيداً · PASS**.
+> **58 جدولاً** = 13 طبقة 0 + 43 طبقة 1 + `webhook_events` + **`edge_rate_limits`** (§20). 
 > **`0050`** نقل فلتر الأرشفة من سياسات SELECT إلى قراءة المُهايئ (§19) — **الأعداد لم تتغيّر**.
-> **57 جدولاً في `public`** = **13 طبقة 0** + **43 طبقة 1** + **1 بنية تحتية** (`webhook_events`).
+> **58 جدولاً في `public`** = **13 طبقة 0** + **43 طبقة 1** + **`webhook_events`** + **`edge_rate_limits`**.
 > **الطبقة 1 مملوكة لهذا المستودع (P18a)** ويستهلكها الموبايل في **P18b**. الطبقة 2 لـ**AD25**.
-> **§§1–10 = الطبقة 0** · **§§11–18 = الطبقة 1 والبنية التحتية**.
+> **§§1–10 = الطبقة 0** · **§§11–18 = الطبقة 1 والبنية التحتية** · **§19 = `0050`** · **§20 = `0051`**. 
 > **مستودع عام:** لا أسرار ولا بيانات حقيقية.
 
 ---
@@ -13,7 +14,7 @@
 
 | السكيما | الغرض | مكشوفة لـPostgREST |
 |---|---|---|
-| `public` | **57 جدولاً** + **12 منظراً** (2 للطبقة 0 + 10 للطبقة 1) + **10 RPCs عامة** (1 للطبقة 0 + 9 للطبقة 1) | **نعم** |
+| `public` | **58 جدولاً** + **12 منظراً** (2 للطبقة 0 + 10 للطبقة 1) + **10 RPCs عامة** (1 للطبقة 0 + 9 للطبقة 1) + **`consume_rate_limit` (خدمي فقط)** | **نعم** |
 | **`private`** | الطبقة 0: `has_permission` · `has_role` · `audit_chain_assign` · `audit_chain_payload` · `audit_forbid_mutation` · `enforce_*_sod` · `staff_invitation_ttl_days` · `staff_invitations_set_expiry` — الطبقة 1 (**17 إضافة**): `axis_rank` · `recompute_disbursement_axis` · `disbursements_axis_trigger` · `disbursements_guard` · `touch_updated_at` · `donations_client_guard` · `small_number_threshold` · `owns_partner` · `owns_souk_item` · `souk_request_party` · `owns_job` · `wedding_member_role` · `is_wedding_member` · `wedding_can_edit` · `owns_volunteer_profile` · `owns_ambassador` · `owns_audit_target` | **لا — ممنوع كشفها** |
 | `storage` | 5 حاويات + 4 سياسات على `storage.objects` (§16) | حسب الافتراضي |
 | `extensions` | `pgcrypto` · `pg_trgm` · `unaccent` (+`pgtap` في الاختبارات فقط) | لا |
@@ -578,3 +579,26 @@ erDiagram
 **🔴 دلالة أمنية معلَنة:** **الإخفاء تضييق قراءة لا ضابط أمان.** صف مؤرشف **مقروء لمالكه** عبر API مباشر؛ RLS يمنع غير المالك فقط.
 **الأعداد:** **57 جدولاً · 38 ملف pgTAP / 175 توكيداً** — **`0050` لم يضف جدولاً ولا اختباراً** (B29).
 **الوسم:** **`gate-G7a1`** — و`db-contracts.yml` في الموبايل يستنسخه لا `gate-G7a`.
+
+---
+
+## 20) `0051` — حد المعدل (`edge_rate_limits` + `consume_rate_limit`)
+
+| العمود | النوع | ملاحظة |
+|---|---|---|
+| `bucket_key` | `text` | **PK جزئي** — `<function>:<actor uuid>` · **بلا IP/بريد/حمولة** |
+| `window_start` | `timestamptz` | **PK جزئي** — نافذة ثابتة |
+| `hits` | `integer` | `check (hits >= 0)` |
+| `updated_at` | `timestamptz` | — |
+
+**الضوابط:** RLS مفعّلة **بلا سياسة** (رفض افتراضي) · **revoke عن `public/anon/authenticated`** · **grant لـ`service_role` فقط** · **غير منشور Realtime** · **لا تسلسل** (PK مركّب).
+
+**`consume_rate_limit(p_key text, p_limit int, p_window_seconds int) → jsonb`:** `SECURITY DEFINER` · `search_path=''` · upsert ذرّي (`hits = r.hits + 1`) ⇒ **المتزامنون لا يمرّون معاً** · **يحذف النوافذ الأقدم من نافذتين** لكل مفتاح ⇒ **لا جدولة ولا يقع تحت `#7`** · يرفض المفتاح الفارغ/الحد غير الموجب/النافذة غير الموجبة بـ`22023` · يعيد `{allowed, hits, limit, windowStart, resetAt}`.
+**المنح:** `revoke … from public, anon, authenticated` · `grant execute … to service_role` ⇒ **جلسة التطبيق لا تناديه**.
+
+**الفشل ⇒ رفض:** `_shared/rate-limit.ts` يعيد `null` عند خطأ الـRPC، والدالة ترد **503** — **لا سماح عند تعطّل الضابط**.
+
+**الاختبارات:** `0043_rate_limit_negative.sql` (**7**) — RLS · صفر منح · غير منشور · رفض تنفيذ التطبيق · أول نداءين مسموحان · مفتاح فارغ مرفوض.
+**العدّادات:** `0016` **57⇒58** · `0024`/`0029` **غير متأثرين** (يعدّان أسماءً محددة).
+
+**الأعداد النهائية:** **51 مهاجرة · 58 جدولاً · 44 ملف pgTAP / 219 توكيداً · 11 دالة Edge**.
